@@ -10,9 +10,12 @@ namespace Game.MatchTiles
         public List<Tile> TilesToRemove { get; } = new List<Tile>();
         // Все совпадения за один ход: каждая группа начисляет очки отдельно
         public List<MatchResult> AllMatchResults { get; private set; } = new List<MatchResult>();
-        // Фишки, которые остаются на поле и становятся ракетами (4 в ряд)
+        // Фишки, которые остаются на поле и становятся ракетами (4 в ряд), бомбами (пересечение) или цветными бомбами (5 в ряд)
         public List<(Tile Tile, TileSpecial Special)> RocketsToCreate { get; } = new List<(Tile, TileSpecial)>();
-        // Сработавшие ракеты: откуда летят и какие фишки убрали сверх совпадений
+        // Комбо цветной бомбы: обычные фишки, которые на время становятся ракетами или бомбами и срабатывают
+        public List<(Tile Tile, TileSpecial Special)> Converted { get; } = new List<(Tile, TileSpecial)>();
+        public Vector2Int? ComboPartner { get; private set; }
+        // Сработавшие ракеты и бомбы: откуда и какие фишки убрали сверх совпадений
         public List<(Vector2Int Origin, TileSpecial Special, List<Tile> Cleared)> RocketBlasts { get; } =
             new List<(Vector2Int, TileSpecial, List<Tile>)>();
 
@@ -27,7 +30,8 @@ namespace Game.MatchTiles
             var resolution = SpecialTiles.Resolve(grid.Width, grid.Height, groups,
                 (x, y) => SpecialAt(grid, x, y),
                 (x, y) => GetMatchKey(grid.GetValue(x, y)) != null,
-                moved, moved);
+                moved, moved,
+                (x, y) => ColorAt(grid, x, y));
             if (resolution.Remove.Count == 0) return false;
 
             foreach (var group in groups)
@@ -49,6 +53,12 @@ namespace Game.MatchTiles
             foreach (var spawn in resolution.Spawns)
             {
                 RocketsToCreate.Add((grid.GetValue(spawn.Cell.x, spawn.Cell.y), spawn.Special));
+            }
+
+            ComboPartner = resolution.ComboPartner;
+            foreach (var convert in resolution.Converted)
+            {
+                Converted.Add((grid.GetValue(convert.Cell.x, convert.Cell.y), convert.Special));
             }
 
             foreach (var blast in resolution.Blasts)
@@ -73,10 +83,18 @@ namespace Game.MatchTiles
             return tile != null ? tile.Special : TileSpecial.None;
         }
 
+        // Цвет обычной фишки для цветной бомбы; у особых и неподвижных фишек цвета нет
+        private static object ColorAt(Grid grid, int x, int y)
+        {
+            var tile = grid.GetValue(x, y);
+            if (tile == null || !tile.IsInteractable || tile.Special != TileSpecial.None) return null;
+            return tile.TileConfig;
+        }
+
         public static object GetMatchKey(Tile tile)
         {
             if (tile == null || !tile.IsInteractable) return null;
-            // У ракеты нет цвета: она ни с чем не собирается в линию, но её можно двигать и убирать
+            // У ракеты и бомбы нет цвета: они ни с чем не собираются в линию, но их можно двигать и убирать
             if (tile.Special != TileSpecial.None) return tile;
             return tile.TileConfig;
         }
@@ -88,6 +106,8 @@ namespace Game.MatchTiles
             AllMatchResults.Clear();
             RocketsToCreate.Clear();
             RocketBlasts.Clear();
+            Converted.Clear();
+            ComboPartner = null;
         }
     }
 }

@@ -7,6 +7,11 @@ using UnityEditor.IMGUI.Controls;
 using VContainer.Diagnostics;
 using VContainer.Unity;
 
+// Unity 6.2+ помечает необобщённый TreeViewItem устаревшим. Окно диагностики VContainer
+// работает только в редакторе и пока полностью исправно, поэтому глушим предупреждение здесь,
+// а не переписываем сторонний код на TreeViewItem<int>.
+#pragma warning disable CS0618
+
 namespace VContainer.Editor.Diagnostics
 {
     public sealed class DiagnosticsInfoTreeViewItem : TreeViewItem
