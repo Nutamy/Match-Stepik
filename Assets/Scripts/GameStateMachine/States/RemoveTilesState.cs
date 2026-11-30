@@ -131,6 +131,13 @@ namespace GameStateMachine.States
                     continue;
                 }
 
+                if (blast.Special == TileSpecial.BombRocket)
+                {
+                    float comboDone = ScheduleBombRocket(blast.Origin, blast.Cleared, start, delays, originDelay, origins);
+                    ScoreBlastAfter(comboDone, blast.Origin, blast.Cleared.Count);
+                    continue;
+                }
+
                 bool isBomb = SpecialTiles.IsBomb(blast.Special);
                 var blastOrigin = blast.Origin;
                 if (isBomb)
@@ -172,6 +179,42 @@ namespace GameStateMachine.States
                 int points = _scoreCalculator.AddRocketScore(clearedTiles);
                 if (points > 0) _scorePopups.ShowPoints(CellWorld(origin), points);
             }).Forget();
+        }
+
+        // Бомба с ракетой: взрыв бомбы в клетке хода, из него по трём строкам и трём столбцам разлетаются ракеты.
+        // Фишка исчезает, когда до неё долетает ближайшая ракета. Возвращает, когда исчезла последняя.
+        private float ScheduleBombRocket(Vector2Int origin, List<Tile> cleared, float start,
+            Dictionary<Tile, float> delays, Dictionary<Vector2Int, float> originDelay, HashSet<Vector2Int> origins)
+        {
+            float launch = start + TileFXStyle.BombFuse;
+            After(launch, () =>
+            {
+                _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, BombColor, TileFXStyle.BombScale);
+                _audioManager.PlayBomb();
+                _audioManager.PlayRocket();
+                for (int d = -SpecialTiles.BombRadius; d <= SpecialTiles.BombRadius; d++)
+                {
+                    int row = origin.y + d;
+                    if (row >= 0 && row < _grid.Height)
+                        RocketFlightFX.Play(_gameBoard.transform, new Vector2Int(origin.x, row),
+                            TileSpecial.RocketHorizontal, _grid.Width, _grid.Height, RocketColor);
+                    int column = origin.x + d;
+                    if (column >= 0 && column < _grid.Width)
+                        RocketFlightFX.Play(_gameBoard.transform, new Vector2Int(column, origin.y),
+                            TileSpecial.RocketVertical, _grid.Width, _grid.Height, RocketColor);
+                }
+            }).Forget();
+
+            float finish = launch;
+            foreach (var tile in cleared)
+            {
+                var cell = _grid.WorldToGrid(tile.transform.localPosition);
+                float delay = launch + RocketFlightFX.DelayFor(SpecialTiles.BombRocketDistance(cell, origin));
+                finish = Mathf.Max(finish, delay);
+                if (!delays.TryGetValue(tile, out var existing) || delay < existing) delays[tile] = delay;
+                if (origins.Contains(cell) && !originDelay.ContainsKey(cell)) originDelay[cell] = delay;
+            }
+            return finish;
         }
 
         // Цветная бомба: крутится, потом по одной искре к каждой своей фишке, от ближних к дальним.
