@@ -422,5 +422,98 @@ namespace Tests.Editor
 
             Assert.IsEmpty(r.Converted);
         }
+
+        // Поле 7×7 без совпадений; бомба и ракета рядом в центре
+        private static readonly string[] ComboBoard =
+        {
+            "bcdbcdb",
+            "cdbcdbc",
+            "dbcdbcd",
+            "bcdBVbc",
+            "cdbcdbc",
+            "dbcdbcd",
+            "bcdbcdb"
+        };
+
+        [Test]
+        public void BombSwappedWithRocket_ClearsThreeRowsAndThreeColumns()
+        {
+            // Ход из (3,3) в (4,3): центр взрыва во второй клетке хода, куда игрок передвинул фишку
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var r = new Board(ComboBoard).Resolve(moved, moved);
+
+            for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 7; y++)
+            {
+                bool inCross = Mathf.Abs(x - 4) <= 1 || Mathf.Abs(y - 3) <= 1;
+                Assert.AreEqual(inCross, r.Remove.Contains(C(x, y)), $"клетка ({x},{y})");
+            }
+
+            // Один общий взрыв, бомба и ракета отдельно не срабатывают
+            Assert.AreEqual(1, r.Blasts.Count);
+            Assert.AreEqual(TileSpecial.BombRocket, r.Blasts[0].Special);
+            Assert.AreEqual(C(4, 3), r.Blasts[0].Origin);
+            Assert.AreEqual(r.Remove.Count - 1, r.Blasts[0].Cleared.Count);
+            Assert.That(r.Blasts[0].Cleared, Has.Member(C(3, 3)));
+            Assert.IsEmpty(r.Converted);
+        }
+
+        [Test]
+        public void RocketSwappedWithBomb_SameCombo()
+        {
+            var moved = new[] { C(4, 3), C(3, 3) };
+            var r = new Board(ComboBoard).Resolve(moved, moved);
+
+            Assert.AreEqual(1, r.Blasts.Count);
+            Assert.AreEqual(TileSpecial.BombRocket, r.Blasts[0].Special);
+            Assert.AreEqual(C(3, 3), r.Blasts[0].Origin);
+            // 3 строки по 7 + 3 столбца по 7 − 9 клеток пересечения
+            Assert.AreEqual(33, r.Remove.Count);
+        }
+
+        [Test]
+        public void BombRocketCombo_AtEdge_StaysOnBoard()
+        {
+            var moved = new[] { C(1, 0), C(0, 0) };
+            var r = new Board(
+                "bcdb",
+                "cdbc",
+                "dbcd",
+                "BVbc").Resolve(moved, moved);
+
+            // Строки 0–1 целиком и столбцы 0–1 целиком: 8 + 8 − 4
+            Assert.AreEqual(12, r.Remove.Count);
+            Assert.That(r.Remove, Has.No.Member(C(2, 2)));
+        }
+
+        [Test]
+        public void BombRocketCombo_ChainsIntoOtherSpecials()
+        {
+            var board = (string[])ComboBoard.Clone();
+            board[0] = "bcdbHdb"; // ракета в верхней строке, столбец 4 — задета комбо
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var r = new Board(board).Resolve(moved, moved);
+
+            Assert.AreEqual(2, r.Blasts.Count);
+            // Задетая горизонтальная ракета убрала всю верхнюю строку
+            for (int x = 0; x < 7; x++) Assert.That(r.Remove, Has.Member(C(x, 6)));
+        }
+
+        [Test]
+        public void BombRocketDistance_FollowsNearestRocket()
+        {
+            Assert.AreEqual(3, SpecialTiles.BombRocketDistance(C(6, 2), C(3, 3)));
+            Assert.AreEqual(2, SpecialTiles.BombRocketDistance(C(4, 5), C(3, 3)));
+            Assert.AreEqual(1, SpecialTiles.BombRocketDistance(C(4, 4), C(3, 3)));
+        }
+
+        [Test]
+        public void TwoBombsSwapped_NoBombRocketCombo()
+        {
+            var moved = new[] { C(0, 0), C(1, 0) };
+            var r = new Board("BBcd").Resolve(moved, moved);
+
+            Assert.That(r.Blasts.Select(b => b.Special), Has.No.Member(TileSpecial.BombRocket));
+        }
     }
 }
