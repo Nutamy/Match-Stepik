@@ -21,12 +21,12 @@ namespace Animations
 
         public async UniTask HideTile(GameObject target)
         {
-            _cts = new CancellationTokenSource();
-            target.transform.DOScale(Vector3.zero, 0.05f).SetEase(Ease.OutBounce).SetLink(target);
+            // Сначала доигрываем сжатие, потом прячем фишку и возвращаем ей масштаб.
+            // Раньше твин не ждали: он продолжал сжимать уже спрятанную фишку и затирал сброс масштаба.
+            await target.transform.DOScale(Vector3.zero, 0.05f).SetEase(Ease.OutBounce).SetLink(target).ToUniTask();
+            if (target == null) return;
             target.SetActive(false);
             target.transform.localScale = Vector3.one;
-            await UniTask.Delay(TimeSpan.FromSeconds(0.05f), _cts.IsCancellationRequested);
-            _cts.Cancel();
         }
 
         public void PunchScoreText(GameObject target)
