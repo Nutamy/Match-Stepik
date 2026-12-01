@@ -30,11 +30,6 @@ namespace Game.Board
         private BlankTileSetup _blankTileSetup;
 
 
-        private void ClickTest()
-        {
-            Debug.Log("Test");
-        }
-
         public void CreateBoard()
         {
             CreateBoardMask();

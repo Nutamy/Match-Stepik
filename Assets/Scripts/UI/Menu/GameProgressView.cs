@@ -88,10 +88,5 @@ namespace UI.Menu
             }
         }
 
-        private void AnimateText(GameObject target)
-        {
-            if (_animation != null)
-                _animation.DoPunchAnimate(target, Vector3.one * 0.3f, 0.3f);
-        }
     }
 }

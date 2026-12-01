@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.0.0",
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#06067cd4c83e372310d6f79d1c625f6870ff7a2a",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.addressables": "2.8.1",
     "com.unity.ai.navigation": "2.0.10",

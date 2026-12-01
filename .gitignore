@@ -156,3 +156,12 @@ sysinfo.txt
 
 # Unity temp build tools
 .utmp/
+
+# Android signing keys and passwords: never commit (repository is public)
+*.keystore
+*.jks
+keystore.properties
+# Local build output
+/[Bb]uilds/
+# Rider project files
+/.idea/
