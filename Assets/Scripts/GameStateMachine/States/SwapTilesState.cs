@@ -46,6 +46,8 @@ namespace GameStateMachine.States
             // Двойное касание ракеты или бомбы: клетка хода одна, менять нечего — она просто срабатывает
             bool isActivation = _grid.CurrentPosition == _grid.TargetPosition;
             if (!isActivation) await SwapTiles(_grid.CurrentPosition, _grid.TargetPosition);
+            // Пока фишки ехали, игрок мог выйти из уровня
+            if (_stateSwitcher.IsStopped) return;
             // Ракета или бомба, которую сдвинул игрок, срабатывает и без совпадения
             var moved = new[] { _grid.CurrentPosition, _grid.TargetPosition };
             if (_matchFinder.CheckBoardForMatches(_grid, moved) == false)
@@ -58,6 +60,7 @@ namespace GameStateMachine.States
                     return;
                 }
                 await ShakeSwappedTiles(_grid.CurrentPosition, _grid.TargetPosition);
+                if (_stateSwitcher.IsStopped) return;
                 await SwapTiles(_grid.TargetPosition, _grid.CurrentPosition);
                 _stateSwitcher.SwichState<PlayerTurnState>();
             }

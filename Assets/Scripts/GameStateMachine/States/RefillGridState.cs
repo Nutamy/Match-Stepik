@@ -46,6 +46,7 @@ namespace GameStateMachine.States
             //_cts = new CancellationTokenSource();
             Debug.Log("Enter in RefillGridState");
             await DropAndRefill();
+            if (_stateSwitcher.IsStopped) return;
             if (_matchFinder.CheckBoardForMatches(_grid))
             {
                 // Звук удаления проигрывает RemoveTilesState — здесь не дублируем

@@ -67,7 +67,8 @@ namespace GameStateMachine.States
 
         private void OnPointerDown()
         {
-            if (IsPaused) return;
+            // Камера уровня уже уничтожена (сцена выгружается) — касание не к нам
+            if (IsPaused || _camera == null) return;
             // Любое касание убирает подсказку и заново запускает отсчёт бездействия
             RestartHintTimer();
 
@@ -99,7 +100,7 @@ namespace GameStateMachine.States
 
         private void OnPointerMoved()
         {
-            if (!_isPressed || IsPaused) return;
+            if (!_isPressed || IsPaused || _camera == null) return;
 
             // Свайп срабатывает, как только палец ушёл дальше порога, не дожидаясь отпускания
             var direction = SwipeGesture.Direction(PointerWorld() - _pressWorld, SwipeThreshold);

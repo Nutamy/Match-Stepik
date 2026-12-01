@@ -22,7 +22,7 @@ using Grid = Game.GridSystem.Grid;
 namespace EntryPoint
 {
     // Используем IAsyncStartable для поддержки async/await при старте
-    public class EntryPoint : IAsyncStartable
+    public class EntryPoint : IAsyncStartable, System.IDisposable
     {
         private LevelConfig _levelConfig;
         private readonly BlankTileSetup _blankTileSetup;
@@ -98,6 +98,13 @@ namespace EntryPoint
                 await _sceneLoading.ReturnToMenuAfterError(e);
                 _audioManager.PlayMenuMusic();
             }
+        }
+
+        // VContainer вызывает при выгрузке сцены уровня
+        public void Dispose()
+        {
+            _stateMachine?.Dispose();
+            _stateMachine = null;
         }
 
         private async UniTask StartLevel()
