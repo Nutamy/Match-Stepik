@@ -126,8 +126,9 @@ namespace EntryPoint
 
             // 3. НАСТРОЙКА СЕТКИ И ГЕЙМПЛЕЯ
             _grid.SetupGrid(_levelConfig.Width, _levelConfig.Height);
-            _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
+            // Пороги звёзд до загрузки уровня: шкала очков строится по ним при первом обновлении
             _gameProgress.SetStarScores(_levelConfig.TwoStarScore, _levelConfig.ThreeStarScore);
+            _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
 
             _blankTileSetup.SetupBlanks(_levelConfig);
             _setupCamera.SetCamera(_grid.Width, _grid.Height, true);

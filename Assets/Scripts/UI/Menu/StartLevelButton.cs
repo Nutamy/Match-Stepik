@@ -65,8 +65,11 @@ namespace UI.Menu
                 return;
             }
 
+            // Кнопка 250×350, а дерево на картинке ~220×130 по центру: звёзды садятся на нижний край дерева
+            // и не шире самой кнопки, чтобы не заезжать на соседний уровень
             var rect = (RectTransform)transform;
-            float height = rect.rect.height > 0f ? rect.rect.height : 100f;
+            float width = rect.rect.width > 0f ? rect.rect.width : 250f;
+            float starSize = width * 0.26f;
             if (_stars == null)
             {
                 _stars = new UnityEngine.UI.Image[Game.Score.StarRating.MaxStars];
@@ -74,9 +77,9 @@ namespace UI.Menu
                 {
                     var image = UI.UiSprites.CreateImage(transform, "Star" + (i + 1), UI.UiSprites.StarEmpty, Color.white);
                     var r = image.rectTransform;
-                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
-                    r.sizeDelta = Vector2.one * height * 0.42f;
-                    r.anchoredPosition = new Vector2((i - 1) * height * 0.42f, -height * 0.05f + (i == 1 ? -height * 0.06f : 0f));
+                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                    r.sizeDelta = Vector2.one * starSize;
+                    r.anchoredPosition = new Vector2((i - 1) * starSize * 1.05f, -width * 0.26f + (i == 1 ? -width * 0.03f : 0f));
                     image.raycastTarget = false;
                     _stars[i] = image;
                 }

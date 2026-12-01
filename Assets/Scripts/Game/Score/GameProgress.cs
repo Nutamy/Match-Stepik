@@ -10,16 +10,18 @@ namespace Game.Score
         public int Score { get; private set; }
         public int GoalScore { get; private set; }
         public int Moves { get; private set; }
-        public int TwoStarScore { get; private set; }
-        public int ThreeStarScore { get; private set; }
+        // Пороги звёзд; если уровень их не задал (0), они считаются от цели
+        public int TwoStarScore => StarRating.TwoStarScore(GoalScore, _twoStarScore);
+        public int ThreeStarScore => StarRating.ThreeStarScore(GoalScore, _threeStarScore);
+        private int _twoStarScore, _threeStarScore;
         public int Stars => StarRating.For(Score, GoalScore, TwoStarScore, ThreeStarScore);
         // Бонус в конце уровня (оставшиеся ходы → ракеты) уже сыгран
         public bool IsBonusDone { get; private set; }
 
         public void SetStarScores(int twoStars, int threeStars)
         {
-            TwoStarScore = twoStars;
-            ThreeStarScore = threeStars;
+            _twoStarScore = twoStars;
+            _threeStarScore = threeStars;
         }
 
         public void MarkBonusDone() => IsBonusDone = true;
