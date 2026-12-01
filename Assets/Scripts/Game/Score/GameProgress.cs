@@ -10,13 +10,26 @@ namespace Game.Score
         public int Score { get; private set; }
         public int GoalScore { get; private set; }
         public int Moves { get; private set; }
+        public int TwoStarScore { get; private set; }
+        public int ThreeStarScore { get; private set; }
+        public int Stars => StarRating.For(Score, GoalScore, TwoStarScore, ThreeStarScore);
+        // Бонус в конце уровня (оставшиеся ходы → ракеты) уже сыгран
+        public bool IsBonusDone { get; private set; }
+
+        public void SetStarScores(int twoStars, int threeStars)
+        {
+            TwoStarScore = twoStars;
+            ThreeStarScore = threeStars;
+        }
+
+        public void MarkBonusDone() => IsBonusDone = true;
 
         public void LoadLevelConfig(int goalScore, int moves)
         {
-            Debug.Log($"[GameProgress] ЗАГРУЗКА КОНФИГА: Goal = {goalScore}"); // Добавь это!
             Score = 0;
             GoalScore = goalScore;
             Moves = moves;
+            IsBonusDone = false;
 
             OnScoreChanged?.Invoke();
             OnMove?.Invoke();
@@ -30,7 +43,6 @@ namespace Game.Score
             }
 
             Score += value;
-            Debug.Log($"Score = {Score}");
             OnScoreChanged?.Invoke();
         }
 
@@ -42,7 +54,6 @@ namespace Game.Score
         public void SpendMoves()
         {
             Moves--;
-            Debug.Log($"Moves = {Moves}");
             OnMove?.Invoke();
         }
     }

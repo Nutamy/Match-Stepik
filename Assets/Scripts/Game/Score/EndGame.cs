@@ -46,15 +46,51 @@ namespace Game.Score
             UnityEngine.AudioListener.pause = false;
         }
 
+        /// <summary>
+        /// Победа: сразу открываем следующий уровень и сохраняем звёзды, ещё до выхода из окна,
+        /// чтобы прогресс не терялся, если игру закроют прямо на окне победы.
+        /// Возвращает true, если звёзд больше прежнего рекорда.
+        /// </summary>
+        public bool RecordWin(int stars)
+        {
+            if (_gameData.CurrentLevel == null) return false;
+            if (_gameData.CurrentLevel.LevelNumber == _gameData.CurrentLevellIndex) _gameData.OpenNextLevel();
+            return LevelStars.SaveBest(_gameData.CurrentLevel.LevelNumber, stars);
+        }
+
+        /// <summary>Сразу следующий уровень, без меню. После последнего — в меню.</summary>
+        public async void NextLevel()
+        {
+            var next = _gameData.NextLevel;
+            if (next == null)
+            {
+                End(true);
+                return;
+            }
+
+            if (_isLeaving) return;
+            _isLeaving = true;
+            ResumeTime();
+            _gameData.SetCurrentLevelConfig(next);
+            _audioManager.StopMusic();
+            try
+            {
+                await _sceneLoading.UnLoadAsync(Scenes.GAME);
+                await _sceneLoading.LoadAsync(Scenes.GAME);
+                _audioManager.PlayGameMusic();
+            }
+            catch (System.Exception e)
+            {
+                await _sceneLoading.ReturnToMenuAfterError(e);
+                _audioManager.PlayMenuMusic();
+            }
+        }
+
         public async void End(bool success)
         {
             if (_isLeaving) return;
             _isLeaving = true;
             ResumeTime();
-            if (success && _gameData.CurrentLevel.LevelNumber == _gameData.CurrentLevellIndex)
-            {
-                _gameData.OpenNextLevel();
-            }
             _audioManager.StopMusic();
             try
             {

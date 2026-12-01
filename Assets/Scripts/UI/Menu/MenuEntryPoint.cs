@@ -50,7 +50,7 @@ namespace UI.Menu
         {
             // 1. Загружаем конфиг (теперь без аргументов, так как грузим AllLevels)
             await _setupLevelSequence.Setup();
-            _gameData.SetLevelCount(_setupLevelSequence.AllLevels.LevelSequence.Count);
+            _gameData.SetLevels(_setupLevelSequence.AllLevels.LevelSequence);
 
             // 2. Создаем кнопки и получаем их список для анимации
             // Используем индекс прогресса из GameData

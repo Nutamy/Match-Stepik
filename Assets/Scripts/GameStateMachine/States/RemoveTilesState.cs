@@ -119,7 +119,8 @@ namespace GameStateMachine.States
             var delays = new Dictionary<Tile, float>();
             if (_matchFinder.RocketBlasts.Count == 0) return delays;
 
-            var originDelay = new Dictionary<Vector2Int, float>();
+            // Бонус в конце уровня задаёт очередь запуска заранее
+            var originDelay = new Dictionary<Vector2Int, float>(_matchFinder.StartDelays);
             // Клетки, откуда стартует какой-нибудь взрыв: задетая там фишка сработает, когда до неё дойдёт волна
             var origins = new HashSet<Vector2Int>();
             foreach (var blast in _matchFinder.RocketBlasts) origins.Add(blast.Origin);

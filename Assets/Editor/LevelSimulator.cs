@@ -28,6 +28,15 @@ public static class LevelSimulator
         public int MedianMovesToWin;
         // Сколько очков набирает игрок, если сыграет все ходы до конца: по ним подбирается цель
         public int[] FullScores;
+        // Итоговый счёт побед: игра до цели, затем бонус (оставшиеся ходы → ракеты), как в игре
+        public int[] WinFinalScores;
+
+        public int FinalScoreAt(float share)
+        {
+            if (WinFinalScores == null || WinFinalScores.Length == 0) return 0;
+            var sorted = WinFinalScores.OrderBy(s => s).ToArray();
+            return sorted[Mathf.Clamp(Mathf.FloorToInt(share * sorted.Length), 0, sorted.Length - 1)];
+        }
 
         public int GoalForWinRate(float winRate)
         {
@@ -103,6 +112,7 @@ public static class LevelSimulator
         int wins = 0;
         var movesToWin = new List<int>();
         var fullScores = new int[runs];
+        var winFinal = new List<int>();
 
         for (int run = 0; run < runs; run++)
         {
@@ -122,6 +132,22 @@ public static class LevelSimulator
                 wins++;
                 movesToWin.Add(wonAt);
             }
+
+            // Отдельная партия так, как её играет игра: до цели, потом бонус
+            board.Fill();
+            int finalScore = 0;
+            int used = 0;
+            while (used < level.Moves && finalScore < level.GoalScore)
+            {
+                if (!board.TryPlayRandomMove(out int points)) break;
+                finalScore += points;
+                used++;
+            }
+            if (finalScore >= level.GoalScore)
+            {
+                finalScore += board.PlayBonus(level.Moves - used);
+                winFinal.Add(finalScore);
+            }
         }
 
         movesToWin.Sort();
@@ -132,6 +158,7 @@ public static class LevelSimulator
             WinRate = (float)wins / runs,
             MedianMovesToWin = movesToWin.Count > 0 ? movesToWin[movesToWin.Count / 2] : 0,
             FullScores = fullScores,
+            WinFinalScores = winFinal.ToArray(),
         };
     }
 
@@ -254,10 +281,36 @@ public static class LevelSimulator
             return false;
         }
 
+        /// <summary>Как BonusState: до MaxRockets оставшихся ходов → ракеты, лишние ходы по 50 очков, всё особое срабатывает.</summary>
+        public int PlayBonus(int remainingMoves)
+        {
+            if (remainingMoves <= 0) return 0;
+            var cells = GameStateMachine.States.BonusRockets.PickCells(_w, _h,
+                (x, y) => Key(x, y) != null && _special[x, y] == TileSpecial.None,
+                Mathf.Min(remainingMoves, GameStateMachine.States.BonusState.MaxRockets), _random);
+            foreach (var c in cells)
+            {
+                _special[c.x, c.y] = _random.Next(2) == 0 ? TileSpecial.RocketHorizontal : TileSpecial.RocketVertical;
+                _id[c.x, c.y] = new object();
+            }
+
+            int points = (remainingMoves - cells.Count) * GameStateMachine.States.BonusState.PointsPerExtraMove;
+            var forced = new List<Vector2Int>();
+            for (int x = 0; x < _w; x++)
+            for (int y = 0; y < _h; y++)
+                if (Key(x, y) != null && _special[x, y] != TileSpecial.None) forced.Add(new Vector2Int(x, y));
+            if (forced.Count > 0) points += Cascade(forced);
+            return points;
+        }
+
         private int Play(Vector2Int from, Vector2Int to)
         {
             Swap(from, to);
-            IList<Vector2Int> moved = new List<Vector2Int> { from, to };
+            return Cascade(new List<Vector2Int> { from, to });
+        }
+
+        private int Cascade(IList<Vector2Int> moved)
+        {
             int points = 0;
             for (int step = 0; step < 60; step++)
             {

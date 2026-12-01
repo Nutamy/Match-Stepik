@@ -47,6 +47,46 @@ namespace UI.Menu
 
             // Кнопка активна, если номер уровня меньше или равен прогрессу игрока
             _levelButton.interactable = _myLevelConfig.LevelNumber <= currentProgressLevel;
+
+            // Под пройденным уровнем — его лучший результат звёздами
+            int stars = Data.LevelStars.Get(_myLevelConfig.LevelNumber);
+            bool passed = _myLevelConfig.LevelNumber < currentProgressLevel || stars > 0;
+            ShowStars(passed ? stars : -1);
+        }
+
+        private UnityEngine.UI.Image[] _stars;
+
+        /// <param name="count">Сколько звёзд золотые; -1 — ряд звёзд не показывать.</param>
+        private void ShowStars(int count)
+        {
+            if (count < 0)
+            {
+                if (_stars != null) foreach (var s in _stars) s.gameObject.SetActive(false);
+                return;
+            }
+
+            var rect = (RectTransform)transform;
+            float height = rect.rect.height > 0f ? rect.rect.height : 100f;
+            if (_stars == null)
+            {
+                _stars = new UnityEngine.UI.Image[Game.Score.StarRating.MaxStars];
+                for (int i = 0; i < _stars.Length; i++)
+                {
+                    var image = UI.UiSprites.CreateImage(transform, "Star" + (i + 1), UI.UiSprites.StarEmpty, Color.white);
+                    var r = image.rectTransform;
+                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
+                    r.sizeDelta = Vector2.one * height * 0.42f;
+                    r.anchoredPosition = new Vector2((i - 1) * height * 0.42f, -height * 0.05f + (i == 1 ? -height * 0.06f : 0f));
+                    image.raycastTarget = false;
+                    _stars[i] = image;
+                }
+            }
+
+            for (int i = 0; i < _stars.Length; i++)
+            {
+                _stars[i].sprite = i < count ? UI.UiSprites.StarFull : UI.UiSprites.StarEmpty;
+                _stars[i].gameObject.SetActive(true);
+            }
         }
 
         private void OnButtonClick()

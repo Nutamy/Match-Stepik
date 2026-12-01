@@ -152,6 +152,12 @@ namespace GameStateMachine.States
         {
             if (_gameProgress.CheckGoalScore())
             {
+                // Цель набрана: если остались ходы, сначала бонус (ходы → ракеты), потом окно победы
+                if (_gameProgress.Moves > 0 && !_gameProgress.IsBonusDone)
+                {
+                    _stateSwitcher.SwichState<BonusState>();
+                    return;
+                }
                 _audioManager.PlayWin();
                 _stateSwitcher.SwichState<WinState>();
             }

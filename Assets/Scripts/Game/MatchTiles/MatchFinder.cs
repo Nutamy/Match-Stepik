@@ -15,6 +15,8 @@ namespace Game.MatchTiles
         // Комбо цветной бомбы: обычные фишки, которые на время становятся ракетами или бомбами и срабатывают
         public List<(Tile Tile, TileSpecial Special)> Converted { get; } = new List<(Tile, TileSpecial)>();
         public Vector2Int? ComboPartner { get; private set; }
+        // Бонус в конце уровня: когда стартует каждая особая фишка (по очереди, а не все разом)
+        public Dictionary<Vector2Int, float> StartDelays { get; } = new Dictionary<Vector2Int, float>();
         // Сработавшие ракеты и бомбы: откуда и какие фишки убрали сверх совпадений
         public List<(Vector2Int Origin, TileSpecial Special, List<Tile> Cleared)> RocketBlasts { get; } =
             new List<(Vector2Int, TileSpecial, List<Tile>)>();
@@ -108,6 +110,7 @@ namespace Game.MatchTiles
             RocketBlasts.Clear();
             Converted.Clear();
             ComboPartner = null;
+            StartDelays.Clear();
         }
     }
 }

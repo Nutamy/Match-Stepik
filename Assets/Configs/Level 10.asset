@@ -45,3 +45,5 @@ MonoBehaviour:
   _moves: 28
   _tileSets: 4
   _levelNumber: 10
+  _twoStarScore: 4500
+  _threeStarScore: 4900

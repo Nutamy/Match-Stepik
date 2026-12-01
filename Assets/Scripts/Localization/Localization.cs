@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -83,11 +83,14 @@ namespace Localization
             ["hud.score"] = new[] { "Score", "Очки", "Ұпай" },
             ["hud.moves"] = new[] { "Moves", "Ходы", "Жүріс" },
             ["praise"] = new[] { "Awesome!", "Отлично!", "Керемет!" },
+            ["bonus"] = new[] { "Bonus!", "Бонус!", "Бонус!" },
 
             ["end.win"] = new[] { "Victory!", "Победа!", "Жеңіс!" },
             ["end.win_last"] = new[] { "All levels complete!\nNew ones coming soon", "Все уровни пройдены!\nСкоро будут новые", "Барлық деңгей өтілді!\nЖақында жаңалары келеді" },
             ["end.lose"] = new[] { "Out of moves", "Ходы закончились", "Жүрістер бітті" },
             ["end.menu"] = new[] { "Menu", "Меню", "Мәзір" },
+            ["end.retry"] = new[] { "Retry", "Ещё раз", "Қайталау" },
+            ["end.next"] = new[] { "Next", "Дальше", "Келесі" },
 
             ["pause.title"] = new[] { "Pause", "Пауза", "Үзіліс" },
             ["pause.resume"] = new[] { "Resume", "Продолжить", "Жалғастыру" },
