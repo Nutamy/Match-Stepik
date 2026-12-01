@@ -25,6 +25,12 @@ namespace UI
         private bool _isWinCondition;
         private bool _isExiting;
 
+        // Окно конца уровня уже на экране: пауза не нужна, «Назад» закрывает окно
+        public bool IsShown => _panel != null && _panel.activeSelf;
+        // Деревянная кнопка и надпись окна — образец для кнопок паузы
+        public Sprite ButtonSprite => _closeButton != null && _closeButton.image != null ? _closeButton.image.sprite : null;
+        public TMP_Text TextStyle => _title;
+
         private readonly string _win = "Victory!\nYou have won!";
         private readonly string _lose = "You have lost\nTry again!";
 
@@ -66,10 +72,13 @@ namespace UI
             await UniTask.Delay(TimeSpan.FromSeconds(0.5f), _cts.IsCancellationRequested);
         }
 
+        /// <summary>То же, что кнопка закрытия окна: выход в меню (с открытием следующего уровня после победы).</summary>
+        public void Close() => ExitGame();
+
         private void ExitGame()
         {
             // Второе нажатие запускало повторную выгрузку сцены
-            if (_isExiting) return;
+            if (_isExiting || !IsShown) return;
             _isExiting = true;
             _closeButton.interactable = false;
 

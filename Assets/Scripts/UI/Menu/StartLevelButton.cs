@@ -15,6 +15,10 @@ namespace UI.Menu
         private StartGame _startGame;
 
         // Публичное свойство, если вдруг понадобится извне
+        // Шрифт и картинка кнопки — образец для окна выхода в меню
+        public TMP_Text LabelStyle => _levelText;
+        public Sprite Sprite => _levelButton != null && _levelButton.image != null ? _levelButton.image.sprite : null;
+
         public int LevelNumber => _myLevelConfig != null ? _myLevelConfig.LevelNumber : 0;
 
         private void OnEnable()

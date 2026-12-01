@@ -12,6 +12,8 @@ namespace UI.Menu
         [SerializeField] private StartLevelButton _buttonPrefab;
         [SerializeField] private Transform _contentParent;
 
+        public StartLevelButton ButtonPrefab => _buttonPrefab;
+
         private SetupLevelSequence _setupLevelSequence;
         private readonly List<StartLevelButton> _spawnedButtons = new List<StartLevelButton>();
         private IObjectResolver _resolver;

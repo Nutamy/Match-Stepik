@@ -37,6 +37,9 @@ namespace UI.Menu
 
             // ПРИНУДИТЕЛЬНО обновляем текст при старте
             RefreshAllText();
+
+            // Счёт и ходы не должны прятаться под вырезом камеры
+            UI.SafeAreaFitter.KeepBelowNotch(_score.rectTransform);
         }
 
         private void Subscribe()
