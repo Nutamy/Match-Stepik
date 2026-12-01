@@ -23,7 +23,7 @@ MonoBehaviour:
     yPosition: 6
   _width: 7
   _height: 7
-  _goalScore: 1400
-  _moves: 10
+  _goalScore: 2950
+  _moves: 15
   _tileSets: 2
   _levelNumber: 2
