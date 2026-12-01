@@ -30,8 +30,10 @@ namespace UI
         public Sprite ButtonSprite => _closeButton != null && _closeButton.image != null ? _closeButton.image.sprite : null;
         public TMP_Text TextStyle => _title;
 
-        private readonly string _win = "Victory!\nYou have won!";
-        private readonly string _lose = "You have lost\nTry again!";
+        private const string Win = "Победа!";
+        private const string WinLastLevel = "Все уровни пройдены!\nСкоро будут новые";
+        private const string Lose = "Ходы закончились";
+        private Data.GameData _gameData;
 
         private void OnEnable()
         {
@@ -50,11 +52,12 @@ namespace UI
             _isWinCondition = isWinCondition;
             if (_isWinCondition)
             {
-                _title.text = _win;
+                // После последнего уровня продолжения нет — говорим об этом прямо
+                _title.text = _gameData != null && _gameData.IsLastLevel ? WinLastLevel : Win;
             }
             else
             {
-                _title.text = _lose;
+                _title.text = Lose;
             }
 
             await StartAnimation();
@@ -85,8 +88,9 @@ namespace UI
         }
 
         [Inject]
-        private void Construct(AudioManager audioManager, EndGame endGame, IAnimation animation)
+        private void Construct(AudioManager audioManager, EndGame endGame, IAnimation animation, Data.GameData gameData)
         {
+            _gameData = gameData;
             _animation = animation;
             _audioManager = audioManager;
             _endGame = endGame;

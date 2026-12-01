@@ -12,6 +12,11 @@ namespace Data
         public LevelConfig CurrentLevel { get; private set; }
         public int CurrentLevellIndex { get; private set; }
         public bool IsEnabledSound { get; private set; }
+        // Сколько уровней в игре (известно после загрузки списка в меню)
+        public int LevelCount { get; private set; }
+        public bool IsLastLevel => CurrentLevel != null && LevelCount > 0 && CurrentLevel.LevelNumber >= LevelCount;
+
+        public void SetLevelCount(int count) => LevelCount = count;
 
         public GameData()
         {
