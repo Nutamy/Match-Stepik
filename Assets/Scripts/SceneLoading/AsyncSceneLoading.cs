@@ -55,6 +55,9 @@ namespace SceneLoading
             try
             {
                 await Addressables.UnloadSceneAsync(sceneInstance).ToUniTask();
+                // Ресурсы ушедшей сцены (спрайты фишек, эффекты) отпущены — выгружаем их из памяти.
+                // Все ресурсы лежат в одном бандле, поэтому сам бандл остаётся загруженным и без этого вызова они бы жили дальше.
+                await Resources.UnloadUnusedAssets().ToUniTask();
             }
             catch (Exception e)
             {

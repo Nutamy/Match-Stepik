@@ -43,8 +43,18 @@ namespace GameStateMachine.States
             _turnCombo = turnCombo;
         }
 
-        public async void Enter()
+        public void Enter() => EnterAsync().Forget(LogError);
+
+        // Ошибка внутри хода не должна теряться молча, как было с async void
+        private static void LogError(Exception e)
         {
+            if (e is OperationCanceledException) return;
+            Debug.LogException(e);
+        }
+
+        private async UniTask EnterAsync()
+        {
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
             _turnCombo.Next();

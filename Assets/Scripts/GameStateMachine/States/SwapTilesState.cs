@@ -37,8 +37,18 @@ namespace GameStateMachine.States
             _turnCombo = turnCombo;
         }
 
-        public async void Enter()
+        public void Enter() => EnterAsync().Forget(LogError);
+
+        // Ошибка внутри хода не должна теряться молча, как было с async void
+        private static void LogError(Exception e)
         {
+            if (e is OperationCanceledException) return;
+            Debug.LogException(e);
+        }
+
+        private async UniTask EnterAsync()
+        {
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
             _turnCombo.Reset();
             // play sound
@@ -94,7 +104,8 @@ namespace GameStateMachine.States
             _grid.SetValue(current.x, current.y, targetTile);
             _grid.SetValue(target.x, target.y, currentTile);
             
-            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), _cts.IsCancellationRequested);
+            // Раньше вторым аргументом шёл флаг ignoreTimeScale вместо токена — отмены не было
+            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: _cts.Token).SuppressCancellationThrow();
         }
 
         // Ошибочный ход: обе фишки коротко трясутся поперёк линии обмена, затем возвращаются

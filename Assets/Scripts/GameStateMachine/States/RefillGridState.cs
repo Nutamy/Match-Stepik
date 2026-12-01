@@ -41,10 +41,17 @@ namespace GameStateMachine.States
             _gameBoard = gameBoard;
         }
 
-        public async void Enter()
+        public void Enter() => EnterAsync().Forget(LogError);
+
+        // Ошибка внутри хода не должна теряться молча, как было с async void
+        private static void LogError(Exception e)
         {
-            //_cts = new CancellationTokenSource();
-            Debug.Log("Enter in RefillGridState");
+            if (e is OperationCanceledException) return;
+            Debug.LogException(e);
+        }
+
+        private async UniTask EnterAsync()
+        {
             await DropAndRefill();
             if (_stateSwitcher.IsStopped) return;
             if (_matchFinder.CheckBoardForMatches(_grid))
@@ -83,6 +90,7 @@ namespace GameStateMachine.States
         /// </summary>
         private async UniTask DropAndRefill()
         {
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
             float longest = 0f;
             bool anyMoved = false;

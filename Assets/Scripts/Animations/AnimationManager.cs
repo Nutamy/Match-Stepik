@@ -9,14 +9,10 @@ namespace Animations
 {
     public class AnimationManager : IAnimation, IDisposable
     {
-        private CancellationTokenSource _cts;
-        
         public async UniTask Reveal(GameObject target, float delay)
         {
-            _cts = new CancellationTokenSource();
             target.transform.localScale = Vector3.one * 0.1f;
             await target.transform.DOScale(Vector3.one, delay).SetEase(Ease.OutBounce).SetLink(target);
-            _cts.Cancel();
         }
 
         public async UniTask HideTile(GameObject target)
@@ -132,7 +128,6 @@ namespace Animations
 
         public void Dispose()
         {
-            _cts?.Dispose();
         }
     }
 }

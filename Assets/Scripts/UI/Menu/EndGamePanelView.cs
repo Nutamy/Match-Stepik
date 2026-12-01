@@ -21,7 +21,6 @@ namespace UI
         private IAnimation _animation;
         private AudioManager _audioManager;
         private EndGame _endGame;
-        private CancellationTokenSource _cts;
         private bool _isWinCondition;
         private bool _isExiting;
 
@@ -59,17 +58,17 @@ namespace UI
             }
 
             await StartAnimation();
+            if (this == null) return;
             _closeButton.interactable = true;
         }
 
         private async UniTask StartAnimation()
         {
             Debug.Log("StartAnimation END Game Panel");
-            _cts = new CancellationTokenSource();
             _panel.SetActive(true);
             _audioManager.PlayWhoosh();
             _animation.MoveUI(_window, new Vector3(0, -151f, 0), 0.9f, Ease.InOutBack);
-            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), _cts.IsCancellationRequested);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: destroyCancellationToken).SuppressCancellationThrow();
         }
 
         /// <summary>То же, что кнопка закрытия окна: выход в меню (с открытием следующего уровня после победы).</summary>
@@ -83,7 +82,6 @@ namespace UI
             _closeButton.interactable = false;
 
             _endGame.End(_isWinCondition);
-            _cts?.Cancel();
         }
 
         [Inject]
