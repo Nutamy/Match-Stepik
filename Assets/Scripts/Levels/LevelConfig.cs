@@ -37,6 +37,5 @@ namespace Levels
         Setkz05,
         Setkz06,
         Setkz07,
-        Gem,
     }
 }

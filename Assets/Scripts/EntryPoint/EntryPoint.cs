@@ -87,6 +87,21 @@ namespace EntryPoint
         // VContainer вызовет этот метод автоматически при старте сцены
         public async UniTask StartAsync(CancellationToken cancellation)
         {
+            try
+            {
+                await StartLevel();
+            }
+            catch (System.Exception e)
+            {
+                // Уровень не собрался (не загрузились фишки и т.п.) — назад в меню вместо вечной загрузки
+                _audioManager.StopMusic();
+                await _sceneLoading.ReturnToMenuAfterError(e);
+                _audioManager.PlayMenuMusic();
+            }
+        }
+
+        private async UniTask StartLevel()
+        {
             _levelConfig = _gameData.CurrentLevel;
 
             // 1. ЖДЕМ ЗАГРУЗКУ РЕСУРСОВ

@@ -21,7 +21,15 @@ namespace Boot
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             DOTween.SetTweensCapacity(5000, 100);
-            await _sceneLoading.LoadAsync(Scenes.MENU);
+            try
+            {
+                await _sceneLoading.LoadAsync(Scenes.MENU);
+            }
+            catch (System.Exception e)
+            {
+                // Вторая попытка внутри: выгрузить всё и открыть меню заново
+                await _sceneLoading.ReturnToMenuAfterError(e);
+            }
             //await _sceneLoading.LoadAsync(Scenes.GAME);
         }
     }

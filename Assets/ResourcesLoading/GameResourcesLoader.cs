@@ -39,8 +39,7 @@ namespace ResourcesLoading
         {
             if (_gameData?.CurrentLevel == null)
             {
-                Debug.LogError("[GameResourcesLoader] GameData или CurrentLevel пустые!");
-                return;
+                throw new System.InvalidOperationException("[GameResourcesLoader] No current level selected");
             }
 
             // Загружаем префабы и текущий сет параллельно
@@ -69,11 +68,13 @@ namespace ResourcesLoading
 
             await handle.ToUniTask(cancellationToken: _cts.Token);
 
-            if (handle.Status == AsyncOperationStatus.Succeeded)
+            if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null || handle.Result.Set.Count == 0)
             {
-                LoadedConfig = handle.Result;
-                CurrentTileSet = handle.Result.Set.ToList();
+                throw new System.InvalidOperationException($"[GameResourcesLoader] Tile set '{setKey}' failed to load or is empty");
             }
+
+            LoadedConfig = handle.Result;
+            CurrentTileSet = handle.Result.Set.ToList();
         }
 
         public void Dispose()

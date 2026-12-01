@@ -24,8 +24,15 @@ namespace Game.Score
                 _gameData.OpenNextLevel();
             }
             _audioManager.StopMusic();
-            await _sceneLoading.UnLoadAsync(Scenes.GAME);
-            await _sceneLoading.LoadAsync(Scenes.MENU);
+            try
+            {
+                await _sceneLoading.UnLoadAsync(Scenes.GAME);
+                await _sceneLoading.LoadAsync(Scenes.MENU);
+            }
+            catch (System.Exception e)
+            {
+                await _sceneLoading.ReturnToMenuAfterError(e);
+            }
             _audioManager.PlayMenuMusic();
             
         }
