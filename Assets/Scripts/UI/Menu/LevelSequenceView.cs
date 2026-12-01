@@ -12,7 +12,14 @@ namespace UI.Menu
         [SerializeField] private StartLevelButton _buttonPrefab;
         [SerializeField] private Transform _contentParent;
 
+        // Деревянная кнопка для окон меню (выход, настройки) — та же, что в окнах уровня
+        [SerializeField] private Sprite _dialogButtonSprite;
+
         public StartLevelButton ButtonPrefab => _buttonPrefab;
+        public IReadOnlyList<StartLevelButton> SpawnedButtons => _spawnedButtons;
+        public Sprite DialogButtonSprite => _dialogButtonSprite != null ? _dialogButtonSprite
+            : (_buttonPrefab != null ? _buttonPrefab.Sprite : null);
+        public TMPro.TMP_Text TextStyle => _buttonPrefab != null ? _buttonPrefab.LabelStyle : null;
 
         private SetupLevelSequence _setupLevelSequence;
         private readonly List<StartLevelButton> _spawnedButtons = new List<StartLevelButton>();

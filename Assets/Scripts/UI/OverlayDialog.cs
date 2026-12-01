@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,17 +11,22 @@ namespace UI
     /// <summary>
     /// Окно поверх всей игры, собранное кодом из уже готовых спрайтов и шрифта сцены:
     /// затемнение, заголовок и столбик деревянных кнопок. Живёт в сцене, где создано, и выгружается вместе с ней.
+    /// Все надписи задаются ключами перевода и меняются сами при смене языка.
     /// </summary>
     public class OverlayDialog
     {
         public const int SortingOrder = 200;
         private static readonly Vector2 ReferenceResolution = new Vector2(1080f, 1920f);
-        // У картинки кнопки вокруг доски прозрачные поля со свечением, поэтому сама картинка больше видимой кнопки
-        private static readonly Vector2 ButtonSize = new Vector2(600f, 400f);
-        private const float ButtonStep = 270f;
-        private const float TitleGap = 300f;
-        public const float TitleFontSize = 130f;
-        public const float ButtonFontSize = 72f;
+        // У деревянной кнопки вокруг доски прозрачные поля со свечением, поэтому сама картинка больше видимой кнопки
+        public static readonly Vector2 WoodButtonSize = new Vector2(600f, 400f);
+        // Часть картинки деревянной кнопки, куда помещается надпись (сама доска без рамки и свечения)
+        public static readonly Vector2 WoodLabelArea = new Vector2(0.66f, 0.4f);
+        private const float ButtonStep = 250f;
+        private const float TitleGap = 290f;
+        public const float TitleFontSize = 120f;
+        public const float ButtonFontSize = 68f;
+        // Длинная надпись (казахский бывает длиннее русского) уменьшается до этой доли, но не мельче
+        private const float MinFontShare = 0.55f;
 
         public GameObject Root { get; }
         public bool IsOpen => Root != null && Root.activeSelf;
@@ -28,26 +34,23 @@ namespace UI
         private OverlayDialog(GameObject root) => Root = root;
 
         public static OverlayDialog Create(Scene scene, string name, TMP_Text style, Sprite buttonSprite,
-            string title, IList<(string Label, Action OnClick)> buttons)
+            string titleKey, IList<(string LabelKey, Action OnClick)> buttons, int sortingOrder = SortingOrder)
         {
-            var canvas = CreateCanvas(scene, name, SortingOrder);
+            var canvas = CreateCanvas(scene, name, sortingOrder);
+            AddDim(canvas.transform);
             var area = SafeAreaFitter.CreateArea(canvas.transform);
 
-            var dim = new GameObject("Dim", typeof(RectTransform), typeof(Image));
-            dim.transform.SetParent(canvas.transform, false);
-            dim.transform.SetAsFirstSibling();
-            Stretch((RectTransform)dim.transform);
-            // Затемнение ловит касания: поле под окном не нажимается. Проект в линейном цвете,
-            // поэтому чёрный 0,85 на экране выглядит примерно как 0,6 в обычном смешивании
-            dim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.85f);
-
             float top = (buttons.Count - 1) * ButtonStep / 2f + TitleGap;
-            var titleText = CreateText(area, "Title", style, title, TitleFontSize);
-            titleText.rectTransform.anchoredPosition = new Vector2(0f, top);
+            // Подложка от заголовка до нижней кнопки с запасом по краям
+            float panelTop = top + 150f;
+            float panelBottom = top - TitleGap - (buttons.Count - 1) * ButtonStep - 150f;
+            UiSprites.AddPanel(area, new Vector2(960f, panelTop - panelBottom), (panelTop + panelBottom) / 2f);
+            var title = CreateText(area, "Title", style, titleKey, TitleFontSize, new Vector2(860f, 220f));
+            title.rectTransform.anchoredPosition = new Vector2(0f, top);
 
             for (int i = 0; i < buttons.Count; i++)
             {
-                var button = CreateButton(area, buttons[i].Label, style, buttonSprite, ButtonSize, ButtonFontSize);
+                var button = CreateButton(area, buttons[i].LabelKey, style, buttonSprite, WoodButtonSize, WoodLabelArea, ButtonFontSize);
                 ((RectTransform)button.transform).anchoredPosition = new Vector2(0f, top - TitleGap - i * ButtonStep);
                 var onClick = buttons[i].OnClick;
                 button.onClick.AddListener(() => onClick());
@@ -90,9 +93,23 @@ namespace UI
             return canvas;
         }
 
-        public static Button CreateButton(Transform parent, string label, TMP_Text style, Sprite sprite, Vector2 size, float fontSize)
+        public static void AddDim(Transform canvas)
         {
-            var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+            var dim = new GameObject("Dim", typeof(RectTransform), typeof(Image));
+            dim.transform.SetParent(canvas, false);
+            dim.transform.SetAsFirstSibling();
+            Stretch((RectTransform)dim.transform);
+            // Затемнение ловит касания: поле под окном не нажимается. Проект в линейном цвете,
+            // поэтому чёрный 0,85 на экране выглядит примерно как 0,6 в обычном смешивании
+            dim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.85f);
+        }
+
+        /// <param name="labelKey">Ключ перевода; если такого ключа нет, показывается как есть (например «II»).</param>
+        /// <param name="labelArea">Доля кнопки под надпись: у картинок с полями она меньше 1.</param>
+        public static Button CreateButton(Transform parent, string labelKey, TMP_Text style, Sprite sprite, Vector2 size,
+            Vector2 labelArea, float fontSize)
+        {
+            var go = new GameObject(labelKey, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
             rect.sizeDelta = size;
@@ -109,12 +126,16 @@ namespace UI
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             button.colors = colors;
 
-            var text = CreateText(rect, "Label", style, label, fontSize);
+            var text = CreateText(rect, "Label", style, labelKey, fontSize, Vector2.Scale(size, labelArea));
             text.raycastTarget = false;
             return button;
         }
 
-        private static TMP_Text CreateText(Transform parent, string name, TMP_Text style, string value, float fontSize)
+        /// <summary>
+        /// Надпись по ключу перевода. Текст не переносится: если не влезает в box, шрифт уменьшается
+        /// (до MinFontShare от fontSize), поэтому надпись всегда остаётся внутри кнопки.
+        /// </summary>
+        public static TMP_Text CreateText(Transform parent, string name, TMP_Text style, string key, float fontSize, Vector2 box)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
@@ -125,12 +146,18 @@ namespace UI
                 text.fontSharedMaterial = style.fontSharedMaterial;
                 text.color = style.color;
             }
-            text.fontSize = fontSize;
-            text.text = value;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = fontSize;
+            text.fontSizeMin = Mathf.Round(fontSize * MinFontShare);
+            text.fontSize = fontSize;
             text.raycastTarget = false;
-            text.rectTransform.sizeDelta = new Vector2(900f, 200f);
+            text.rectTransform.sizeDelta = box;
+
+            var localized = go.AddComponent<LocalizedText>();
+            localized.Key = key;
             return text;
         }
 

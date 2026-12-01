@@ -16,7 +16,6 @@ namespace UI
     /// </summary>
     public class PauseMenu : IStartable, ITickable, IDisposable
     {
-        private const string Title = "Пауза";
         private static readonly Vector2 PauseButtonSize = new Vector2(270f, 180f);
         // Правый нижний угол безопасной зоны: под полем свободно, и до него легко дотянуться большим пальцем
         private static readonly Vector2 PauseButtonMargin = new Vector2(10f, 30f);
@@ -28,6 +27,7 @@ namespace UI
         private readonly AudioManager _audioManager;
 
         private OverlayDialog _dialog;
+        private SettingsDialog _settings;
         private GameObject _pauseButtonCanvas;
         private bool _isLeaving;
 
@@ -48,12 +48,14 @@ namespace UI
             var style = _progressView.ScoreText != null ? _progressView.ScoreText : _endGamePanel.TextStyle;
             var sprite = _endGamePanel.ButtonSprite;
 
-            _dialog = OverlayDialog.Create(scene, "PauseCanvas", style, sprite, Title, new (string, Action)[]
+            _dialog = OverlayDialog.Create(scene, "PauseCanvas", style, sprite, "pause.title", new (string, Action)[]
             {
-                ("Продолжить", Resume),
-                ("Заново", Restart),
-                ("В меню", ToMenu),
+                ("pause.resume", Resume),
+                ("pause.restart", Restart),
+                ("pause.settings", OpenSettings),
+                ("pause.menu", ToMenu),
             });
+            _settings = SettingsDialog.Create(scene, style, sprite);
 
             CreatePauseButton(scene, style, sprite);
             // Сообщения о сворачивании приходят только в MonoBehaviour
@@ -66,7 +68,7 @@ namespace UI
             _pauseButtonCanvas = canvas.gameObject;
             var area = SafeAreaFitter.CreateArea(canvas.transform);
 
-            var button = OverlayDialog.CreateButton(area, "II", style, sprite, PauseButtonSize, PauseIconFontSize);
+            var button = OverlayDialog.CreateButton(area, "II", style, sprite, PauseButtonSize, OverlayDialog.WoodLabelArea, PauseIconFontSize);
             var rect = (RectTransform)button.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
             rect.anchoredPosition = new Vector2(-PauseButtonMargin.x, PauseButtonMargin.y);
@@ -81,7 +83,8 @@ namespace UI
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
 
-            if (_endGamePanel.IsShown) _endGamePanel.Close();
+            if (_settings != null && _settings.IsOpen) _settings.Close();
+            else if (_endGamePanel.IsShown) _endGamePanel.Close();
             else if (IsPaused) Resume();
             else Pause();
         }
@@ -90,7 +93,7 @@ namespace UI
 
         private void Pause()
         {
-            if (!CanPause || IsPaused) return;
+            if (!CanPause || IsPausedOrInSettings) return;
             _audioManager.PlayClick();
             _dialog.Show(true);
             _pauseButtonCanvas.SetActive(false);
@@ -107,6 +110,18 @@ namespace UI
             _pauseButtonCanvas.SetActive(true);
             _audioManager.PlayClick();
         }
+
+        // Настройки поверх паузы: окно паузы прячем, после «Готово» возвращаем
+        private void OpenSettings()
+        {
+            if (_isLeaving || _settings == null) return;
+            _audioManager.PlayClick();
+            _dialog.Show(false);
+            _settings.Open(() => _dialog.Show(true));
+        }
+
+        // Пока окно паузы спрятано за настройками, игра всё равно на паузе
+        public bool IsPausedOrInSettings => IsPaused || (_settings != null && _settings.IsOpen);
 
         private void Restart()
         {
@@ -126,7 +141,7 @@ namespace UI
 
         private void OnApplicationPaused()
         {
-            if (CanPause && !IsPaused) Pause();
+            if (CanPause && !IsPausedOrInSettings) Pause();
         }
 
         private void SetDialogInteractable(bool value)
@@ -137,7 +152,7 @@ namespace UI
         private void UpdatePauseButton()
         {
             // Кнопка паузы не нужна, когда показано окно конца уровня
-            if (_pauseButtonCanvas != null && !IsPaused)
+            if (_pauseButtonCanvas != null && !IsPausedOrInSettings)
             {
                 bool visible = !_endGamePanel.IsShown && !_isLeaving;
                 if (_pauseButtonCanvas.activeSelf != visible) _pauseButtonCanvas.SetActive(visible);

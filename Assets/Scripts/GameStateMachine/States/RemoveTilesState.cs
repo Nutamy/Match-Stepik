@@ -27,7 +27,8 @@ namespace GameStateMachine.States
         private GameBoard _gameBoard;
         private readonly ScorePopups _scorePopups;
         private readonly TurnCombo _turnCombo;
-        private const string PraiseText = "Керемет!";     
+        // «Керемет!» по-казахски, «Отлично!» по-русски, «Awesome!» по-английски
+        private static string PraiseText => Localization.Loc.Get("praise");     
 
         public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo)
         {

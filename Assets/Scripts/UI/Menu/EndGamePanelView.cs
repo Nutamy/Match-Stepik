@@ -30,9 +30,6 @@ namespace UI
         public Sprite ButtonSprite => _closeButton != null && _closeButton.image != null ? _closeButton.image.sprite : null;
         public TMP_Text TextStyle => _title;
 
-        private const string Win = "Победа!";
-        private const string WinLastLevel = "Все уровни пройдены!\nСкоро будут новые";
-        private const string Lose = "Ходы закончились";
         private Data.GameData _gameData;
 
         private void OnEnable()
@@ -53,11 +50,11 @@ namespace UI
             if (_isWinCondition)
             {
                 // После последнего уровня продолжения нет — говорим об этом прямо
-                _title.text = _gameData != null && _gameData.IsLastLevel ? WinLastLevel : Win;
+                _title.text = Localization.Loc.Get(_gameData != null && _gameData.IsLastLevel ? "end.win_last" : "end.win");
             }
             else
             {
-                _title.text = Lose;
+                _title.text = Localization.Loc.Get("end.lose");
             }
 
             await StartAnimation();
