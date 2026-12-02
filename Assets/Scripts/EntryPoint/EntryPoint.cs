@@ -22,7 +22,7 @@ using Grid = Game.GridSystem.Grid;
 namespace EntryPoint
 {
     // Используем IAsyncStartable для поддержки async/await при старте
-    public class EntryPoint : IAsyncStartable
+    public class EntryPoint : IAsyncStartable, System.IDisposable
     {
         private LevelConfig _levelConfig;
         private readonly BlankTileSetup _blankTileSetup;
@@ -87,6 +87,28 @@ namespace EntryPoint
         // VContainer вызовет этот метод автоматически при старте сцены
         public async UniTask StartAsync(CancellationToken cancellation)
         {
+            try
+            {
+                await StartLevel();
+            }
+            catch (System.Exception e)
+            {
+                // Уровень не собрался (не загрузились фишки и т.п.) — назад в меню вместо вечной загрузки
+                _audioManager.StopMusic();
+                await _sceneLoading.ReturnToMenuAfterError(e);
+                _audioManager.PlayMenuMusic();
+            }
+        }
+
+        // VContainer вызывает при выгрузке сцены уровня
+        public void Dispose()
+        {
+            _stateMachine?.Dispose();
+            _stateMachine = null;
+        }
+
+        private async UniTask StartLevel()
+        {
             _levelConfig = _gameData.CurrentLevel;
 
             // 1. ЖДЕМ ЗАГРУЗКУ РЕСУРСОВ
@@ -104,6 +126,8 @@ namespace EntryPoint
 
             // 3. НАСТРОЙКА СЕТКИ И ГЕЙМПЛЕЯ
             _grid.SetupGrid(_levelConfig.Width, _levelConfig.Height);
+            // Пороги звёзд до загрузки уровня: шкала очков строится по ним при первом обновлении
+            _gameProgress.SetStarScores(_levelConfig.TwoStarScore, _levelConfig.ThreeStarScore);
             _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
 
             _blankTileSetup.SetupBlanks(_levelConfig);

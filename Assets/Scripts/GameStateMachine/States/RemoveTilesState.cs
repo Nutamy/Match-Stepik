@@ -27,7 +27,8 @@ namespace GameStateMachine.States
         private GameBoard _gameBoard;
         private readonly ScorePopups _scorePopups;
         private readonly TurnCombo _turnCombo;
-        private const string PraiseText = "Керемет!";     
+        // «Керемет!» по-казахски, «Отлично!» по-русски, «Awesome!» по-английски
+        private static string PraiseText => Localization.Loc.Get("praise");     
 
         public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo)
         {
@@ -43,8 +44,18 @@ namespace GameStateMachine.States
             _turnCombo = turnCombo;
         }
 
-        public async void Enter()
+        public void Enter() => EnterAsync().Forget(LogError);
+
+        // Ошибка внутри хода не должна теряться молча, как было с async void
+        private static void LogError(Exception e)
         {
+            if (e is OperationCanceledException) return;
+            Debug.LogException(e);
+        }
+
+        private async UniTask EnterAsync()
+        {
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
             _turnCombo.Next();
@@ -108,7 +119,8 @@ namespace GameStateMachine.States
             var delays = new Dictionary<Tile, float>();
             if (_matchFinder.RocketBlasts.Count == 0) return delays;
 
-            var originDelay = new Dictionary<Vector2Int, float>();
+            // Бонус в конце уровня задаёт очередь запуска заранее
+            var originDelay = new Dictionary<Vector2Int, float>(_matchFinder.StartDelays);
             // Клетки, откуда стартует какой-нибудь взрыв: задетая там фишка сработает, когда до неё дойдёт волна
             var origins = new HashSet<Vector2Int>();
             foreach (var blast in _matchFinder.RocketBlasts) origins.Add(blast.Origin);

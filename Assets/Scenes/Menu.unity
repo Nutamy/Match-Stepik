@@ -539,6 +539,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI.Menu.LevelSequenceView
   _buttonPrefab: {fileID: 6119494765008651156, guid: 135aed66d87f9f1449341cbf6f0b9178, type: 3}
   _contentParent: {fileID: 1713699925}
+  _dialogButtonSprite: {fileID: 21300000, guid: 8260b7f834027c64287925b24617cc7a, type: 3}
 --- !u!1 &1183592726
 GameObject:
   m_ObjectHideFlags: 0

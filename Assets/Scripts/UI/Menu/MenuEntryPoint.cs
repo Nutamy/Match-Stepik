@@ -34,8 +34,23 @@ namespace UI.Menu
 
         public async void Initialize()
         {
+            try
+            {
+                await Setup();
+            }
+            catch (System.Exception e)
+            {
+                // Меню без списка уровней лучше вечного экрана загрузки
+                UnityEngine.Debug.LogException(e);
+                _sceneLoading.LoadingDone(true);
+            }
+        }
+
+        private async Cysharp.Threading.Tasks.UniTask Setup()
+        {
             // 1. Загружаем конфиг (теперь без аргументов, так как грузим AllLevels)
             await _setupLevelSequence.Setup();
+            _gameData.SetLevels(_setupLevelSequence.AllLevels.LevelSequence);
 
             // 2. Создаем кнопки и получаем их список для анимации
             // Используем индекс прогресса из GameData

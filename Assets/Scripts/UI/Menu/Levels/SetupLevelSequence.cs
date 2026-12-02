@@ -7,23 +7,32 @@ namespace UI.Menu.Levels
 {
     public class SetupLevelSequence
     {
+        // Список уровней маленький и нужен всё время игры (выбранный уровень берётся из него),
+        // поэтому грузим его один раз за запуск. Раньше каждый вход в меню добавлял ещё одну ссылку.
+        private static AsyncOperationHandle<LevelSequenceConfig> _handle;
+
         public LevelSequenceConfig AllLevels { get; private set; }
 
         public async UniTask Setup()
         {
-            // Грузим один конфиг, в котором лежат все 15 уровней
-            AsyncOperationHandle<LevelSequenceConfig> handle = Addressables.LoadAssetAsync<LevelSequenceConfig>("AllLevels");
-            await handle.ToUniTask();
+            if (!_handle.IsValid())
+            {
+                _handle = Addressables.LoadAssetAsync<LevelSequenceConfig>("AllLevels");
+            }
 
-            if (handle.Status == AsyncOperationStatus.Succeeded)
+            await _handle.ToUniTask();
+
+            if (_handle.Status == AsyncOperationStatus.Succeeded && _handle.Result != null)
             {
-                AllLevels = handle.Result;
+                AllLevels = _handle.Result;
                 Debug.Log($"[SetupLevelSequence] Загружено уровней: {AllLevels.LevelSequence.Count}");
+                return;
             }
-            else
-            {
-                Debug.LogError("[SetupLevelSequence] Не удалось загрузить AllLevels. Проверь Address в окне Addressables!");
-            }
+
+            // Не загрузилось: отпускаем, чтобы при следующем входе в меню попробовать заново
+            Addressables.Release(_handle);
+            _handle = default;
+            throw new System.InvalidOperationException("[SetupLevelSequence] AllLevels failed to load");
         }
     }
 }

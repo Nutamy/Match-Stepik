@@ -15,6 +15,7 @@ namespace DI
             builder.RegisterEntryPoint<MenuEntryPoint>();
             builder.Register<SetupLevelSequence>(Lifetime.Singleton);
             builder.Register<StartGame>(Lifetime.Singleton);
+            builder.RegisterEntryPoint<MenuBackButton>();
             builder.RegisterInstance(_levelSequenceView);
             builder.RegisterInstance(_menuView);
         }

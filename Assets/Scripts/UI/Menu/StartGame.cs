@@ -1,4 +1,4 @@
-﻿using System.Threading;
+﻿using System;
 using Audio;
 using Data;
 using Levels;
@@ -11,7 +11,6 @@ namespace UI.Menu
         private GameData _gameData;
         private AudioManager _audioManager;
         private IAsyncSceneLoading _sceneLoading;
-        private CancellationTokenSource _cts;
         private bool _isStarting;
 
         public StartGame(GameData gameData, AudioManager audioManager, IAsyncSceneLoading sceneLoading)
@@ -27,14 +26,20 @@ namespace UI.Menu
             if (_isStarting) return;
             _isStarting = true;
 
-            _cts = new CancellationTokenSource();
             _gameData.SetCurrentLevelConfig(levelConfig);
             _audioManager.StopMusic();
             _audioManager.PlayStopMusic();
-            await _sceneLoading.UnLoadAsync(Scenes.MENU);
-            await _sceneLoading.LoadAsync(Scenes.GAME);
-            _audioManager.PlayGameMusic();
-            _cts.Cancel();
+            try
+            {
+                await _sceneLoading.UnLoadAsync(Scenes.MENU);
+                await _sceneLoading.LoadAsync(Scenes.GAME);
+                _audioManager.PlayGameMusic();
+            }
+            catch (Exception e)
+            {
+                // Уровень не загрузился — возвращаемся в меню, а не висим на экране загрузки
+                await _sceneLoading.ReturnToMenuAfterError(e);
+            }
         }
     }
 }

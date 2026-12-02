@@ -1,4 +1,5 @@
-﻿using Cysharp.Threading.Tasks;
+﻿using System;
+using Cysharp.Threading.Tasks;
 
 namespace SceneLoading
 {
@@ -6,6 +7,8 @@ namespace SceneLoading
     {
         UniTask LoadAsync(string sceneName);
         UniTask UnLoadAsync(string sceneName);
+        bool IsLoaded(string sceneName);
         void LoadingDone(bool value);
+        UniTask ReturnToMenuAfterError(Exception error);
     }
 }

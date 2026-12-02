@@ -18,6 +18,10 @@ namespace Levels
         [SerializeField] private TileSets _tileSets;
         [SerializeField] private int _levelNumber;
 
+        [Header("Stars (0 — посчитать от цели: ×1,3 и ×1,5)")]
+        [SerializeField] private int _twoStarScore;
+        [SerializeField] private int _threeStarScore;
+
         public List<BlankTile> BlankTilesLayout => _blankTilesLayout;
         public int Width => _width;
         public int Height => _height;
@@ -25,6 +29,8 @@ namespace Levels
         public int Moves => _moves;
         public TileSets TileSets => _tileSets;
         public int LevelNumber => _levelNumber;
+        public int TwoStarScore => Game.Score.StarRating.TwoStarScore(_goalScore, _twoStarScore);
+        public int ThreeStarScore => Game.Score.StarRating.ThreeStarScore(_goalScore, _threeStarScore);
     }
 
     public enum TileSets
@@ -37,6 +43,5 @@ namespace Levels
         Setkz05,
         Setkz06,
         Setkz07,
-        Gem,
     }
 }

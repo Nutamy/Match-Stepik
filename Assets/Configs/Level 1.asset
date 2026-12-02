@@ -15,7 +15,9 @@ MonoBehaviour:
   _blankTilesLayout: []
   _width: 7
   _height: 7
-  _goalScore: 200
-  _moves: 10
+  _goalScore: 450
+  _moves: 15
   _tileSets: 6
   _levelNumber: 1
+  _twoStarScore: 850
+  _threeStarScore: 1050

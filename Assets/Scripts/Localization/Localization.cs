@@ -1,0 +1,123 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Localization
+{
+    public enum Language
+    {
+        English,
+        Russian,
+        Kazakh,
+    }
+
+    /// <summary>
+    /// Все тексты игры на трёх языках. Выбранный язык хранится в PlayerPrefs.
+    /// Если игрок язык ещё не выбирал: русский для телефона на русском (и соседних языках), иначе английский.
+    /// Казахского в SystemLanguage у Unity нет, поэтому казахский выбирается в настройках.
+    /// </summary>
+    public static class Loc
+    {
+        public const string LanguageKey = "Settings.Language";
+
+        public static event Action Changed;
+
+        private static Language? _current;
+
+        public static Language Current
+        {
+            get
+            {
+                if (_current == null) _current = LoadLanguage();
+                return _current.Value;
+            }
+        }
+
+        public static void SetLanguage(Language language)
+        {
+            if (_current == language) return;
+            _current = language;
+            PlayerPrefs.SetInt(LanguageKey, (int)language);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Текст по ключу на текущем языке. Неизвестный ключ возвращается как есть, чтобы его было видно.</summary>
+        public static string Get(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return string.Empty;
+            if (!Texts.TryGetValue(key, out var values)) return key;
+            return values[(int)Current];
+        }
+
+        public static IEnumerable<string> Keys => Texts.Keys;
+
+        public static string Get(string key, Language language) =>
+            Texts.TryGetValue(key, out var values) ? values[(int)language] : key;
+
+        private static Language LoadLanguage()
+        {
+            if (PlayerPrefs.HasKey(LanguageKey))
+            {
+                int saved = PlayerPrefs.GetInt(LanguageKey);
+                if (Enum.IsDefined(typeof(Language), saved)) return (Language)saved;
+            }
+
+            switch (Application.systemLanguage)
+            {
+                case SystemLanguage.Russian:
+                case SystemLanguage.Ukrainian:
+                case SystemLanguage.Belarusian:
+                    return Language.Russian;
+                default:
+                    return Language.English;
+            }
+        }
+
+        // Ключ → английский, русский, казахский
+        private static readonly Dictionary<string, string[]> Texts = new Dictionary<string, string[]>
+        {
+            ["loading"] = new[] { "Loading...", "Загрузка...", "Жүктелуде..." },
+
+            ["hud.goal"] = new[] { "Goal", "Цель", "Мақсат" },
+            ["hud.score"] = new[] { "Score", "Очки", "Ұпай" },
+            ["hud.moves"] = new[] { "Moves", "Ходы", "Жүріс" },
+            ["praise"] = new[] { "Awesome!", "Отлично!", "Керемет!" },
+            ["bonus"] = new[] { "Bonus!", "Бонус!", "Бонус!" },
+
+            ["end.win"] = new[] { "Victory!", "Победа!", "Жеңіс!" },
+            ["end.win_last"] = new[] { "All levels complete!\nNew ones coming soon", "Все уровни пройдены!\nСкоро будут новые", "Барлық деңгей өтілді!\nЖақында жаңалары келеді" },
+            ["end.lose"] = new[] { "Out of moves", "Ходы закончились", "Жүрістер бітті" },
+            ["end.menu"] = new[] { "Menu", "Меню", "Мәзір" },
+            ["end.retry"] = new[] { "Retry", "Ещё раз", "Қайталау" },
+            ["end.next"] = new[] { "Next", "Дальше", "Келесі" },
+
+            ["pause.title"] = new[] { "Pause", "Пауза", "Үзіліс" },
+            ["pause.resume"] = new[] { "Resume", "Продолжить", "Жалғастыру" },
+            ["pause.restart"] = new[] { "Restart", "Заново", "Қайта бастау" },
+            ["pause.settings"] = new[] { "Settings", "Настройки", "Баптаулар" },
+            ["pause.menu"] = new[] { "Menu", "В меню", "Мәзірге" },
+
+            ["quit.title"] = new[] { "Quit the game?", "Выйти из игры?", "Ойыннан шығасыз ба?" },
+            ["quit.stay"] = new[] { "Stay", "Остаться", "Қалу" },
+            ["quit.quit"] = new[] { "Quit", "Выйти", "Шығу" },
+
+            ["settings.title"] = new[] { "Settings", "Настройки", "Баптаулар" },
+            ["settings.music"] = new[] { "Music", "Музыка", "Музыка" },
+            ["settings.sounds"] = new[] { "Sounds", "Звуки", "Дыбыстар" },
+            ["settings.language"] = new[] { "Language", "Язык", "Тіл" },
+            ["settings.done"] = new[] { "Done", "Готово", "Дайын" },
+        };
+
+        // Названия языков всегда на своём языке: так игрок найдёт свой, даже если интерфейс ему непонятен
+        public static string NativeName(Language language)
+        {
+            switch (language)
+            {
+                case Language.Russian: return "Русский";
+                case Language.Kazakh: return "Қазақша";
+                default: return "English";
+            }
+        }
+    }
+}

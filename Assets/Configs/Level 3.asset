@@ -23,7 +23,9 @@ MonoBehaviour:
     yPosition: 4
   _width: 8
   _height: 8
-  _goalScore: 2000
-  _moves: 22
+  _goalScore: 3550
+  _moves: 18
   _tileSets: 1
   _levelNumber: 3
+  _twoStarScore: 4850
+  _threeStarScore: 5250

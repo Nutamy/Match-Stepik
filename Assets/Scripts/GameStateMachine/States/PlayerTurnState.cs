@@ -62,8 +62,13 @@ namespace GameStateMachine.States
 
         private Vector2 PointerWorld() => _camera.ScreenToWorldPoint(_inputReader.Position());
 
+        // Пауза останавливает время: поле под окном паузы не должно отвечать на касания
+        private static bool IsPaused => Time.timeScale == 0f;
+
         private void OnPointerDown()
         {
+            // Камера уровня уже уничтожена (сцена выгружается) — касание не к нам
+            if (IsPaused || _camera == null) return;
             // Любое касание убирает подсказку и заново запускает отсчёт бездействия
             RestartHintTimer();
 
@@ -95,7 +100,7 @@ namespace GameStateMachine.States
 
         private void OnPointerMoved()
         {
-            if (!_isPressed) return;
+            if (!_isPressed || IsPaused || _camera == null) return;
 
             // Свайп срабатывает, как только палец ушёл дальше порога, не дожидаясь отпускания
             var direction = SwipeGesture.Direction(PointerWorld() - _pressWorld, SwipeThreshold);

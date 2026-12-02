@@ -41,11 +41,19 @@ namespace GameStateMachine.States
             _gameBoard = gameBoard;
         }
 
-        public async void Enter()
+        public void Enter() => EnterAsync().Forget(LogError);
+
+        // Ошибка внутри хода не должна теряться молча, как было с async void
+        private static void LogError(Exception e)
         {
-            //_cts = new CancellationTokenSource();
-            Debug.Log("Enter in RefillGridState");
+            if (e is OperationCanceledException) return;
+            Debug.LogException(e);
+        }
+
+        private async UniTask EnterAsync()
+        {
             await DropAndRefill();
+            if (_stateSwitcher.IsStopped) return;
             if (_matchFinder.CheckBoardForMatches(_grid))
             {
                 // Звук удаления проигрывает RemoveTilesState — здесь не дублируем
@@ -82,6 +90,7 @@ namespace GameStateMachine.States
         /// </summary>
         private async UniTask DropAndRefill()
         {
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
             float longest = 0f;
             bool anyMoved = false;
@@ -143,6 +152,12 @@ namespace GameStateMachine.States
         {
             if (_gameProgress.CheckGoalScore())
             {
+                // Цель набрана: если остались ходы, сначала бонус (ходы → ракеты), потом окно победы
+                if (_gameProgress.Moves > 0 && !_gameProgress.IsBonusDone)
+                {
+                    _stateSwitcher.SwichState<BonusState>();
+                    return;
+                }
                 _audioManager.PlayWin();
                 _stateSwitcher.SwichState<WinState>();
             }

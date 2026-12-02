@@ -12,6 +12,25 @@ namespace Data
         public LevelConfig CurrentLevel { get; private set; }
         public int CurrentLevellIndex { get; private set; }
         public bool IsEnabledSound { get; private set; }
+        // Все уровни по порядку (известны после загрузки списка в меню)
+        public System.Collections.Generic.IReadOnlyList<LevelConfig> Levels { get; private set; } = new LevelConfig[0];
+        public int LevelCount => Levels.Count;
+        public bool IsLastLevel => CurrentLevel != null && LevelCount > 0 && CurrentLevel.LevelNumber >= LevelCount;
+
+        /// <summary>Следующий уровень после текущего или null, если текущий последний.</summary>
+        public LevelConfig NextLevel
+        {
+            get
+            {
+                if (CurrentLevel == null) return null;
+                foreach (var level in Levels)
+                    if (level != null && level.LevelNumber == CurrentLevel.LevelNumber + 1) return level;
+                return null;
+            }
+        }
+
+        public void SetLevels(System.Collections.Generic.IReadOnlyList<LevelConfig> levels) =>
+            Levels = levels ?? new LevelConfig[0];
 
         public GameData()
         {

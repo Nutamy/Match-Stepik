@@ -10,7 +10,10 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace ResourcesLoading
 {
-    // Обычный класс, больше не висит на сцене!
+    /// <summary>
+    /// Грузит ресурсы уровня (префабы фишек, эффект, набор фишек) и отпускает их, когда сцена уровня выгружается.
+    /// Без отпускания каждый заход в уровень добавлял ссылки, и наборы фишек всех сыгранных уровней оставались в памяти.
+    /// </summary>
     public class GameResourcesLoader : System.IDisposable
     {
         private const string TILE_PREFAB_KEY = "TilePrefab";
@@ -28,8 +31,9 @@ namespace ResourcesLoading
 
         private readonly GameData _gameData;
         private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+        private readonly List<AsyncOperationHandle> _handles = new List<AsyncOperationHandle>();
+        private bool _disposed;
 
-        // Обычный конструктор — VContainer сам прокинет сюда GameData
         public GameResourcesLoader(GameData gameData)
         {
             _gameData = gameData;
@@ -39,22 +43,33 @@ namespace ResourcesLoading
         {
             if (_gameData?.CurrentLevel == null)
             {
-                Debug.LogError("[GameResourcesLoader] GameData или CurrentLevel пустые!");
-                return;
+                throw new System.InvalidOperationException("[GameResourcesLoader] No current level selected");
             }
 
             // Загружаем префабы и текущий сет параллельно
             await UniTask.WhenAll(LoadBaseResources(), LoadCurrentSet());
         }
 
+        private async UniTask<T> LoadAsset<T>(string key)
+        {
+            var handle = Addressables.LoadAssetAsync<T>(key);
+            // Запоминаем сразу: отпустить нужно и тогда, когда загрузка ещё идёт или упала
+            _handles.Add(handle);
+            await handle.ToUniTask(cancellationToken: _cts.Token);
+            if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
+            {
+                throw new System.InvalidOperationException($"[GameResourcesLoader] '{key}' failed to load");
+            }
+            return handle.Result;
+        }
+
         private async UniTask LoadBaseResources()
         {
-            var tileTask = Addressables.LoadAssetAsync<GameObject>(TILE_PREFAB_KEY).ToUniTask(cancellationToken: _cts.Token);
-            var blankTask = Addressables.LoadAssetAsync<GameObject>(BLANK_PREFAB_KEY).ToUniTask(cancellationToken: _cts.Token);
-            var fxTask = Addressables.LoadAssetAsync<GameObject>(FX_PREFAB_KEY).ToUniTask(cancellationToken: _cts.Token);
-            var configTask = Addressables.LoadAssetAsync<TileConfig>(BLANK_CONFIG_KEY).ToUniTask(cancellationToken: _cts.Token);
-
-            var (t, b, f, c) = await UniTask.WhenAll(tileTask, blankTask, fxTask, configTask);
+            var (t, b, f, c) = await UniTask.WhenAll(
+                LoadAsset<GameObject>(TILE_PREFAB_KEY),
+                LoadAsset<GameObject>(BLANK_PREFAB_KEY),
+                LoadAsset<GameObject>(FX_PREFAB_KEY),
+                LoadAsset<TileConfig>(BLANK_CONFIG_KEY));
 
             TilePrefab = t;
             TileBlank = b;
@@ -65,23 +80,33 @@ namespace ResourcesLoading
         private async UniTask LoadCurrentSet()
         {
             string setKey = _gameData.CurrentLevel.TileSets.ToString();
-            var handle = Addressables.LoadAssetAsync<TileSetConfig>(setKey);
-
-            await handle.ToUniTask(cancellationToken: _cts.Token);
-
-            if (handle.Status == AsyncOperationStatus.Succeeded)
+            var set = await LoadAsset<TileSetConfig>(setKey);
+            if (set.Set.Count == 0)
             {
-                LoadedConfig = handle.Result;
-                CurrentTileSet = handle.Result.Set.ToList();
+                throw new System.InvalidOperationException($"[GameResourcesLoader] Tile set '{setKey}' is empty");
             }
+
+            LoadedConfig = set;
+            CurrentTileSet = set.Set.ToList();
         }
 
+        // VContainer вызывает при выгрузке сцены уровня
         public void Dispose()
         {
-            _cts?.Cancel();
-            _cts?.Dispose();
-            // Здесь же можно выгружать ассеты из памяти, если нужно:
-            // Addressables.Release(LoadedConfig);
+            if (_disposed) return;
+            _disposed = true;
+            _cts.Cancel();
+            _cts.Dispose();
+
+            foreach (var handle in _handles)
+            {
+                if (handle.IsValid()) Addressables.Release(handle);
+            }
+            _handles.Clear();
+            TilePrefab = TileBlank = FXPrefab = null;
+            BlankConfig = null;
+            LoadedConfig = null;
+            CurrentTileSet = null;
         }
     }
 }

@@ -13,37 +13,27 @@ MonoBehaviour:
   m_Name: Level 12
   m_EditorClassIdentifier: 
   _blankTilesLayout:
-  - xPosition: 2
+  - xPosition: 1
     yPosition: 1
-  - xPosition: 2
-    yPosition: 2
-  - xPosition: 2
-    yPosition: 3
-  - xPosition: 2
-    yPosition: 4
-  - xPosition: 2
-    yPosition: 5
-  - xPosition: 2
-    yPosition: 6
-  - xPosition: 2
+  - xPosition: 1
     yPosition: 7
-  - xPosition: 6
-    yPosition: 1
+  - xPosition: 2
+    yPosition: 2
+  - xPosition: 2
+    yPosition: 6
   - xPosition: 6
     yPosition: 2
   - xPosition: 6
-    yPosition: 3
-  - xPosition: 6
-    yPosition: 4
-  - xPosition: 6
-    yPosition: 5
-  - xPosition: 6
     yPosition: 6
-  - xPosition: 6
+  - xPosition: 7
+    yPosition: 1
+  - xPosition: 7
     yPosition: 7
   _width: 9
   _height: 9
-  _goalScore: 200
-  _moves: 70
+  _goalScore: 3450
+  _moves: 30
   _tileSets: 0
   _levelNumber: 12
+  _twoStarScore: 4200
+  _threeStarScore: 4750

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Animations;
 using Audio;
@@ -12,7 +13,7 @@ using UI;
 
 namespace GameStateMachine
 {
-    public class StateMachine : IStateSwitcher
+    public class StateMachine : IStateSwitcher, IDisposable
     {
         private List<IState> _states;
         private IState _currentState;
@@ -47,6 +48,7 @@ namespace GameStateMachine
                 new SwapTilesState(_grid, this, _animation, _matchFinder, _gameProgress, _audioManager, turnCombo),
                 new RemoveTilesState(_grid, this, _animation, _matchFinder, _scoreCalculator, _audioManager, _fxPool, _gameBoard, scorePopups, turnCombo),
                 new RefillGridState(_grid, this, _animation, _matchFinder, _tilePool, _gameBoard.transform, _gameProgress, _audioManager, _gameBoard),
+                new BonusState(_grid, this, _matchFinder, _gameProgress, _audioManager, _gameBoard, scorePopups, _animation),
                 new WinState(_endGame),
                 new LoseState(_endGame)
             };
@@ -54,12 +56,32 @@ namespace GameStateMachine
             _currentState.Enter();
         }
 
+        /// <summary>Уровень выгружается: машина больше не переключает состояния.</summary>
+        public bool IsStopped { get; private set; }
+
         public void SwichState<T>() where T : IState
         {
+            // Ход, начатый до выхода из уровня, может закончиться уже после выгрузки сцены — дальше не идём
+            if (IsStopped) return;
             var state = _states.FirstOrDefault(state => state is T);
             _currentState.Exit();
             _currentState = state;
             _currentState?.Enter();
+        }
+
+        /// <summary>
+        /// Выход из уровня (пауза → «Заново» / «В меню», конец уровня): отключаем ввод и подписки.
+        /// Иначе ввод прошлого уровня продолжает ловить касания и обращается к уничтоженной камере.
+        /// </summary>
+        public void Dispose()
+        {
+            if (IsStopped) return;
+            IsStopped = true;
+            _currentState?.Exit();
+            foreach (var state in _states)
+            {
+                if (state is IDisposable disposable) disposable.Dispose();
+            }
         }
     }
 }

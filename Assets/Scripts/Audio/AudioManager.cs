@@ -45,6 +45,30 @@ namespace Audio
 
         private bool _isEnabledSound = true;
 
+        // Громкости источников, как их выставили в префабе; ползунки настроек умножают их
+        private float _baseMusicVolume = 1f, _basePitchVolume = 1f, _baseNormalVolume = 1f;
+
+        private void Awake()
+        {
+            _baseMusicVolume = _musicSource.volume;
+            _basePitchVolume = _pitchSoundSource.volume;
+            _baseNormalVolume = _normalSoundSource.volume;
+            Data.VolumeSettings.Changed += ApplyVolumes;
+            ApplyVolumes();
+        }
+
+        private void OnDestroy() => Data.VolumeSettings.Changed -= ApplyVolumes;
+
+        private void ApplyVolumes()
+        {
+            float music = Data.VolumeSettings.ToGain(Data.VolumeSettings.Music);
+            float sound = Data.VolumeSettings.ToGain(Data.VolumeSettings.Sound);
+            _musicSource.volume = _baseMusicVolume * music;
+            _pitchSoundSource.volume = _basePitchVolume * sound;
+            _normalSoundSource.volume = _baseNormalVolume * sound;
+            foreach (var source in _groupSources) source.volume = _basePitchVolume * sound;
+        }
+
         public void PlayClick() => PlayNormalPitch(_click);
         public void PlayDeselect() => PlayNormalPitch(_deselect);
         public void PlayMatch() => PlayNormalPitch(_match);
@@ -110,7 +134,7 @@ namespace Audio
                 var source = go.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.outputAudioMixerGroup = _pitchSoundSource.outputAudioMixerGroup;
-                source.volume = _pitchSoundSource.volume;
+                source.volume = _basePitchVolume * Data.VolumeSettings.ToGain(Data.VolumeSettings.Sound);
                 source.spatialBlend = 0f;
                 _groupSources.Add(source);
                 return source;

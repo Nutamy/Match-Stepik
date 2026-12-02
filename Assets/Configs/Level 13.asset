@@ -14,36 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _blankTilesLayout:
   - xPosition: 2
+    yPosition: 0
+  - xPosition: 2
     yPosition: 1
-  - xPosition: 2
-    yPosition: 2
-  - xPosition: 2
-    yPosition: 3
-  - xPosition: 2
-    yPosition: 4
-  - xPosition: 2
-    yPosition: 5
   - xPosition: 2
     yPosition: 6
   - xPosition: 2
     yPosition: 7
-  - xPosition: 6
-    yPosition: 1
-  - xPosition: 6
-    yPosition: 2
-  - xPosition: 6
+  - xPosition: 4
     yPosition: 3
-  - xPosition: 6
+  - xPosition: 4
     yPosition: 4
   - xPosition: 6
-    yPosition: 5
+    yPosition: 0
+  - xPosition: 6
+    yPosition: 1
   - xPosition: 6
     yPosition: 6
   - xPosition: 6
     yPosition: 7
   _width: 9
   _height: 9
-  _goalScore: 300
-  _moves: 70
-  _tileSets: 0
+  _goalScore: 2600
+  _moves: 30
+  _tileSets: 5
   _levelNumber: 13
+  _twoStarScore: 3200
+  _threeStarScore: 3600
