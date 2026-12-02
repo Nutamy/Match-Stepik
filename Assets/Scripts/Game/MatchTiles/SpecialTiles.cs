@@ -17,7 +17,13 @@ namespace Game.MatchTiles
         // Цветная бомба убирает все фишки одного цвета
         ColorBomb,
         // Не фишка, а взрыв от обмена бомбы с ракетой: три строки и три столбца вокруг клетки хода
-        BombRocket
+        BombRocket,
+        // Не фишка, а взрыв от обмена двух ракет: строка и столбец через клетку хода
+        RocketCross,
+        // Не фишка, а взрыв от обмена двух бомб: квадрат 5×5 вокруг клетки хода
+        BigBomb,
+        // Не фишка, а взрыв от обмена двух цветных бомб: всё поле
+        ClearBoard
     }
 
     /// <summary>Где появится особая фишка (ракета или бомба) и какая.</summary>
@@ -72,6 +78,27 @@ namespace Game.MatchTiles
     {
         /// <summary>Бомба убирает клетки не дальше BombRadius по каждой оси: 1 — квадрат 3×3.</summary>
         public const int BombRadius = 1;
+
+        /// <summary>Две бомбы вместе: радиус 2 — квадрат 5×5.</summary>
+        public const int BigBombRadius = 2;
+
+        /// <summary>Взрыв от обмена двух особых фишек, а не сама фишка: на поле такой не бывает.</summary>
+        public static bool IsPairCombo(TileSpecial special) =>
+            special == TileSpecial.BombRocket || special == TileSpecial.RocketCross
+            || special == TileSpecial.BigBomb || special == TileSpecial.ClearBoard;
+
+        /// <summary>
+        /// Какой общий взрыв дают две особые фишки, поменянные друг с другом; None — особого комбо нет
+        /// (цветная бомба с ракетой или бомбой — отдельное комбо с превращением фишек, см. TryFindCombo).
+        /// </summary>
+        public static TileSpecial PairCombo(TileSpecial a, TileSpecial b)
+        {
+            if (IsBomb(a) && IsRocket(b) || IsRocket(a) && IsBomb(b)) return TileSpecial.BombRocket;
+            if (IsRocket(a) && IsRocket(b)) return TileSpecial.RocketCross;
+            if (IsBomb(a) && IsBomb(b)) return TileSpecial.BigBomb;
+            if (IsColorBomb(a) && IsColorBomb(b)) return TileSpecial.ClearBoard;
+            return TileSpecial.None;
+        }
 
         public static bool IsRocket(TileSpecial special) =>
             special == TileSpecial.RocketHorizontal || special == TileSpecial.RocketVertical;
@@ -181,13 +208,13 @@ namespace Game.MatchTiles
                     if (m != colorBomb) result.ComboPartner = m;
             }
 
-            // Комбо: игрок поменял бомбу с ракетой — в клетке хода один общий взрыв на три строки и три столбца.
-            // Сами бомба и ракета отдельно не срабатывают.
-            bool bombRocket = TryFindBombRocket(forced, getSpecial, out var comboCenter, out var comboOther)
+            // Комбо двух особых фишек: в клетке хода один общий взрыв, сами фишки отдельно не срабатывают.
+            // Бомба + ракета — три строки и три столбца, две ракеты — крест, две бомбы — 5×5, две цветные — всё поле.
+            bool bombRocket = TryFindPairCombo(forced, getSpecial, out var comboCenter, out var comboOther, out var pairCombo)
                 && converted.Count == 0;
             if (bombRocket)
             {
-                converted[comboCenter] = TileSpecial.BombRocket;
+                converted[comboCenter] = pairCombo;
                 fired.Add(comboOther);
                 result.Remove.Add(comboCenter);
                 queue.Enqueue(comboCenter);
@@ -225,7 +252,7 @@ namespace Game.MatchTiles
                     if (!result.Remove.Add(c)) continue;
                     cleared.Add(c);
                     if (IsSpecial(SpecialAt(c))) queue.Enqueue(c);
-                    if (converted.TryGetValue(c, out var into) && into != TileSpecial.BombRocket)
+                    if (converted.TryGetValue(c, out var into) && !IsPairCombo(into))
                         result.Converted.Add(new RocketSpawn(c, into));
                 }
                 result.Blasts.Add(new RocketBlast(origin, special, cleared));
@@ -260,25 +287,34 @@ namespace Game.MatchTiles
         /// other — вторая из пары, она исчезает во взрыве, не срабатывая сама.
         /// </summary>
         public static bool TryFindBombRocket(IList<Vector2Int> moved, Func<int, int, TileSpecial> getSpecial,
-            out Vector2Int center, out Vector2Int other)
+            out Vector2Int center, out Vector2Int other) =>
+            TryFindPairCombo(moved, getSpecial, out center, out other, out var combo) && combo == TileSpecial.BombRocket;
+
+        /// <summary>
+        /// Игрок поменял две особые фишки, которые дают общий взрыв (см. PairCombo). Центр — клетка,
+        /// куда он передвинул фишку (вторая клетка хода), other — вторая из пары: исчезает во взрыве, не срабатывая сама.
+        /// </summary>
+        public static bool TryFindPairCombo(IList<Vector2Int> moved, Func<int, int, TileSpecial> getSpecial,
+            out Vector2Int center, out Vector2Int other, out TileSpecial combo)
         {
             center = default;
             other = default;
+            combo = TileSpecial.None;
             if (moved == null || moved.Count != 2 || moved[0] == moved[1]) return false;
 
-            var a = getSpecial(moved[0].x, moved[0].y);
-            var b = getSpecial(moved[1].x, moved[1].y);
-            if (!(IsBomb(a) && IsRocket(b) || IsRocket(a) && IsBomb(b))) return false;
+            combo = PairCombo(getSpecial(moved[0].x, moved[0].y), getSpecial(moved[1].x, moved[1].y));
+            if (combo == TileSpecial.None) return false;
             center = moved[1];
             other = moved[0];
             return true;
         }
 
         /// <summary>
-        /// Взрыв бомбы с ракетой: строки и столбцы не дальше BombRadius от центра, целиком (без самого центра).
+        /// Взрыв бомбы с ракетой: строки и столбцы не дальше radius от центра, целиком (без самого центра).
+        /// radius 0 — одна строка и один столбец (две ракеты).
         /// Порядок — по времени, когда до клетки долетит ракета (см. BombRocketDistance).
         /// </summary>
-        public static List<Vector2Int> Cross(Vector2Int origin, int width, int height)
+        public static List<Vector2Int> Cross(Vector2Int origin, int width, int height, int radius = BombRadius)
         {
             var cells = new List<Vector2Int>();
             for (int y = 0; y < height; y++)
@@ -286,24 +322,38 @@ namespace Game.MatchTiles
             {
                 var c = new Vector2Int(x, y);
                 if (c == origin) continue;
-                if (Mathf.Abs(x - origin.x) <= BombRadius || Mathf.Abs(y - origin.y) <= BombRadius) cells.Add(c);
+                if (Mathf.Abs(x - origin.x) <= radius || Mathf.Abs(y - origin.y) <= radius) cells.Add(c);
             }
-            cells.Sort((a, b) => BombRocketDistance(a, origin).CompareTo(BombRocketDistance(b, origin)));
+            cells.Sort((a, b) => BombRocketDistance(a, origin, radius).CompareTo(BombRocketDistance(b, origin, radius)));
             return cells;
         }
 
         /// <summary>
         /// Сколько клеток пролетит ракета комбо до клетки: ракеты стартуют из строк и столбцов
-        /// рядом с центром, поэтому считаем путь вдоль ближайшей из них.
+        /// рядом с центром (не дальше radius), поэтому считаем путь вдоль ближайшей из них.
         /// </summary>
-        public static int BombRocketDistance(Vector2Int cell, Vector2Int origin)
+        public static int BombRocketDistance(Vector2Int cell, Vector2Int origin, int radius = BombRadius)
         {
             int dx = Mathf.Abs(cell.x - origin.x);
             int dy = Mathf.Abs(cell.y - origin.y);
             int best = int.MaxValue;
-            if (dy <= BombRadius) best = Mathf.Min(best, dx);
-            if (dx <= BombRadius) best = Mathf.Min(best, dy);
+            if (dy <= radius) best = Mathf.Min(best, dx);
+            if (dx <= radius) best = Mathf.Min(best, dy);
             return best;
+        }
+
+        /// <summary>Всё поле, кроме центра, от ближних к дальним: взрыв двух цветных бомб.</summary>
+        public static List<Vector2Int> WholeBoard(Vector2Int origin, int width, int height)
+        {
+            var cells = new List<Vector2Int>();
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                var c = new Vector2Int(x, y);
+                if (c != origin) cells.Add(c);
+            }
+            cells.Sort((a, b) => Distance(a, origin).CompareTo(Distance(b, origin)));
+            return cells;
         }
 
         /// <summary>Во что превращается фишка цвета в комбо: в бомбу или в ракету, ракеты чередуются шахматкой.</summary>
@@ -371,7 +421,10 @@ namespace Game.MatchTiles
         public static IEnumerable<Vector2Int> Area(Vector2Int origin, TileSpecial special, int width, int height)
         {
             if (IsBomb(special)) return Square(origin, BombRadius, width, height);
+            if (special == TileSpecial.BigBomb) return Square(origin, BigBombRadius, width, height);
             if (special == TileSpecial.BombRocket) return Cross(origin, width, height);
+            if (special == TileSpecial.RocketCross) return Cross(origin, width, height, 0);
+            if (special == TileSpecial.ClearBoard) return WholeBoard(origin, width, height);
             return Line(origin, special, width, height);
         }
 

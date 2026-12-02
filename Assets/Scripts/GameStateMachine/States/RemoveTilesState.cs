@@ -143,10 +143,19 @@ namespace GameStateMachine.States
                     continue;
                 }
 
-                if (blast.Special == TileSpecial.BombRocket)
+                if (blast.Special == TileSpecial.BombRocket || blast.Special == TileSpecial.RocketCross)
                 {
-                    float comboDone = ScheduleBombRocket(blast.Origin, blast.Cleared, start, delays, originDelay, origins);
+                    bool withBomb = blast.Special == TileSpecial.BombRocket;
+                    float comboDone = ScheduleBombRocket(blast.Origin, blast.Cleared, start, delays, originDelay, origins,
+                        withBomb ? SpecialTiles.BombRadius : 0, withBomb);
                     ScoreBlastAfter(comboDone, blast.Origin, blast.Cleared.Count);
+                    continue;
+                }
+
+                if (blast.Special == TileSpecial.BigBomb || blast.Special == TileSpecial.ClearBoard)
+                {
+                    float waveDone = ScheduleWave(blast.Origin, blast.Special, blast.Cleared, start, delays, originDelay, origins);
+                    ScoreBlastAfter(waveDone, blast.Origin, blast.Cleared.Count);
                     continue;
                 }
 
@@ -194,17 +203,26 @@ namespace GameStateMachine.States
         }
 
         // Бомба с ракетой: взрыв бомбы в клетке хода, из него по трём строкам и трём столбцам разлетаются ракеты.
+        // Две ракеты (radius 0, без бомбы): из клетки хода крест — одна строка и один столбец.
         // Фишка исчезает, когда до неё долетает ближайшая ракета. Возвращает, когда исчезла последняя.
         private float ScheduleBombRocket(Vector2Int origin, List<Tile> cleared, float start,
-            Dictionary<Tile, float> delays, Dictionary<Vector2Int, float> originDelay, HashSet<Vector2Int> origins)
+            Dictionary<Tile, float> delays, Dictionary<Vector2Int, float> originDelay, HashSet<Vector2Int> origins,
+            int radius, bool withBomb)
         {
-            float launch = start + TileFXStyle.BombFuse;
+            float launch = start + (withBomb ? TileFXStyle.BombFuse : 0f);
             After(launch, () =>
             {
-                _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, BombColor, TileFXStyle.BombScale);
-                _audioManager.PlayBomb();
+                if (withBomb)
+                {
+                    _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, BombColor, TileFXStyle.BombScale);
+                    _audioManager.PlayBomb();
+                }
+                else
+                {
+                    _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, RocketColor, TileFXStyle.CrossScale);
+                }
                 _audioManager.PlayRocket();
-                for (int d = -SpecialTiles.BombRadius; d <= SpecialTiles.BombRadius; d++)
+                for (int d = -radius; d <= radius; d++)
                 {
                     int row = origin.y + d;
                     if (row >= 0 && row < _grid.Height)
@@ -221,7 +239,55 @@ namespace GameStateMachine.States
             foreach (var tile in cleared)
             {
                 var cell = _grid.WorldToGrid(tile.transform.localPosition);
-                float delay = launch + RocketFlightFX.DelayFor(SpecialTiles.BombRocketDistance(cell, origin));
+                float delay = launch + RocketFlightFX.DelayFor(SpecialTiles.BombRocketDistance(cell, origin, radius));
+                finish = Mathf.Max(finish, delay);
+                if (!delays.TryGetValue(tile, out var existing) || delay < existing) delays[tile] = delay;
+                if (origins.Contains(cell) && !originDelay.ContainsKey(cell)) originDelay[cell] = delay;
+            }
+            return finish;
+        }
+
+        // Две бомбы: большой взрыв, квадрат 5×5 разлетается волной от центра.
+        // Две цветные бомбы: золотая вспышка, волна идёт от клетки хода по всему полю.
+        // Возвращает, когда исчезла последняя фишка.
+        private float ScheduleWave(Vector2Int origin, TileSpecial special, List<Tile> cleared, float start,
+            Dictionary<Tile, float> delays, Dictionary<Vector2Int, float> originDelay, HashSet<Vector2Int> origins)
+        {
+            bool bigBomb = special == TileSpecial.BigBomb;
+            float launch = start + (bigBomb ? TileFXStyle.BombFuse : TileFXStyle.ClearBoardLead);
+            float step = bigBomb ? TileFXStyle.BigBombRingStep : TileFXStyle.ClearBoardRingStep;
+            // Фишка в клетке хода держится до взрыва; цветная бомба при этом крутится
+            var originTile = _grid.GetValue(origin.x, origin.y);
+            if (originTile != null) delays[originTile] = launch;
+            if (!bigBomb)
+            {
+                After(start, () =>
+                {
+                    if (originTile != null) ColorBombFX.Spin(originTile, launch - start);
+                    _audioManager.PlayRainbow();
+                }).Forget();
+            }
+            After(launch, () =>
+            {
+                if (bigBomb)
+                {
+                    _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, BombColor, TileFXStyle.BigBombScale);
+                    _audioManager.PlayBomb();
+                }
+                else
+                {
+                    _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, ColorBombColor, TileFXStyle.ClearBoardScale);
+                }
+            }).Forget();
+
+            float finish = launch;
+            foreach (var tile in cleared)
+            {
+                var cell = _grid.WorldToGrid(tile.transform.localPosition);
+                // Кольца: у бомбы — квадратные (Чебышёв), у цветной — ромбом от клетки хода
+                int dx = Mathf.Abs(cell.x - origin.x), dy = Mathf.Abs(cell.y - origin.y);
+                int ring = bigBomb ? Mathf.Max(dx, dy) : dx + dy;
+                float delay = launch + (ring - 1) * step;
                 finish = Mathf.Max(finish, delay);
                 if (!delays.TryGetValue(tile, out var existing) || delay < existing) delays[tile] = delay;
                 if (origins.Contains(cell) && !originDelay.ContainsKey(cell)) originDelay[cell] = delay;
