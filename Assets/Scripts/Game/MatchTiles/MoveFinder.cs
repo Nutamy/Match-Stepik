@@ -20,6 +20,52 @@ namespace Game.MatchTiles
             return TryFindMove(keys, out from, out to);
         }
 
+        /// <summary>Первый обмен соседних клеток, который даёт линию не короче minLength (4 — ход на ракету).</summary>
+        public static bool TryFindMove(int width, int height, Func<int, int, object> getKey, int minLength,
+            out Vector2Int from, out Vector2Int to)
+        {
+            var keys = Snapshot(width, height, getKey);
+            return TryFindMove(keys, out from, out to, minLength);
+        }
+
+        /// <summary>
+        /// Ход не короче minLength, ближайший к центру поля (для подсказки обучения: в углу руку плохо видно).
+        /// </summary>
+        public static bool TryFindMoveNearCenter(int width, int height, Func<int, int, object> getKey, int minLength,
+            out Vector2Int from, out Vector2Int to)
+        {
+            var keys = Snapshot(width, height, getKey);
+            var center = new Vector2((width - 1) / 2f, (height - 1) / 2f);
+            float best = float.MaxValue;
+            from = to = default;
+            for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+            {
+                if (keys[x, y] == null) continue;
+                foreach (var step in new[] { Vector2Int.right, Vector2Int.up })
+                {
+                    var other = new Vector2Int(x, y) + step;
+                    if (!TrySwap(keys, x, y, other.x, other.y, minLength)) continue;
+                    float d = (new Vector2(x + step.x * 0.5f, y + step.y * 0.5f) - center).sqrMagnitude;
+                    if (d >= best) continue;
+                    best = d;
+                    from = new Vector2Int(x, y);
+                    to = other;
+                }
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>Есть ли на поле готовая линия из 3+ (до хода игрока её быть не должно).</summary>
+        public static bool HasLine(int width, int height, Func<int, int, object> getKey)
+        {
+            var keys = Snapshot(width, height, getKey);
+            for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (keys[x, y] != null && MakesLine(keys, x, y)) return true;
+            return false;
+        }
+
         /// <summary>
         /// Ищет перестановку подвижных клеток, после которой на поле нет готовых совпадений и есть хотя бы один ход.
         /// Возвращает соответствие «новая клетка → клетка, откуда берётся фишка» или null, если за attempts попыток не вышло.
@@ -103,17 +149,17 @@ namespace Game.MatchTiles
             return keys;
         }
 
-        private static bool TryFindMove(object[,] keys, out Vector2Int from, out Vector2Int to)
+        private static bool TryFindMove(object[,] keys, out Vector2Int from, out Vector2Int to, int minLength = 3)
         {
             int width = keys.GetLength(0), height = keys.GetLength(1);
             for (int x = 0; x < width; x++)
             for (int y = 0; y < height; y++)
             {
                 if (keys[x, y] == null) continue;
-                if (TrySwap(keys, x, y, x + 1, y) || TrySwap(keys, x, y, x, y + 1))
+                if (TrySwap(keys, x, y, x + 1, y, minLength) || TrySwap(keys, x, y, x, y + 1, minLength))
                 {
                     from = new Vector2Int(x, y);
-                    to = TrySwap(keys, x, y, x + 1, y) ? new Vector2Int(x + 1, y) : new Vector2Int(x, y + 1);
+                    to = TrySwap(keys, x, y, x + 1, y, minLength) ? new Vector2Int(x + 1, y) : new Vector2Int(x, y + 1);
                     return true;
                 }
             }
@@ -122,7 +168,7 @@ namespace Game.MatchTiles
             return false;
         }
 
-        private static bool TrySwap(object[,] keys, int ax, int ay, int bx, int by)
+        private static bool TrySwap(object[,] keys, int ax, int ay, int bx, int by, int minLength = 3)
         {
             if (bx >= keys.GetLength(0) || by >= keys.GetLength(1)) return false;
             var a = keys[ax, ay];
@@ -131,17 +177,17 @@ namespace Game.MatchTiles
 
             keys[ax, ay] = b;
             keys[bx, by] = a;
-            bool result = MakesLine(keys, ax, ay) || MakesLine(keys, bx, by);
+            bool result = MakesLine(keys, ax, ay, minLength) || MakesLine(keys, bx, by, minLength);
             keys[ax, ay] = a;
             keys[bx, by] = b;
             return result;
         }
 
-        private static bool MakesLine(object[,] keys, int x, int y)
+        private static bool MakesLine(object[,] keys, int x, int y, int minLength = 3)
         {
             var key = keys[x, y];
-            return RunLength(keys, x, y, 1, 0, key) + RunLength(keys, x, y, -1, 0, key) + 1 >= 3
-                || RunLength(keys, x, y, 0, 1, key) + RunLength(keys, x, y, 0, -1, key) + 1 >= 3;
+            return RunLength(keys, x, y, 1, 0, key) + RunLength(keys, x, y, -1, 0, key) + 1 >= minLength
+                || RunLength(keys, x, y, 0, 1, key) + RunLength(keys, x, y, 0, -1, key) + 1 >= minLength;
         }
 
         private static int RunLength(object[,] keys, int x, int y, int dx, int dy, object key)

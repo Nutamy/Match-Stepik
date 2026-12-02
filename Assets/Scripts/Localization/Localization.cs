@@ -109,6 +109,9 @@ namespace Localization
             ["settings.vibration"] = new[] { "Vibration", "Вибрация", "Діріл" },
             ["settings.on"] = new[] { "On", "Вкл", "Қосулы" },
             ["settings.off"] = new[] { "Off", "Выкл", "Өшірулі" },
+            ["tutorial.match3"] = new[] { "Swap two neighbouring tiles to make 3 in a row", "Поменяй две соседние фишки и собери 3 в ряд", "Көрші екі фишканы ауыстырып, қатарынан 3 жина" },
+            ["tutorial.rocket"] = new[] { "Make 4 in a row to get a rocket!", "Собери 4 в ряд и получишь ракету!", "Қатарынан 4 жина, зымыран аласың!" },
+            ["tutorial.combo"] = new[] { "Swap the rocket with the bomb for a big blast!", "Поменяй ракету с бомбой: будет большой взрыв!", "Зымыран мен бомбаны ауыстыр: үлкен жарылыс болады!" },
             ["settings.done"] = new[] { "Done", "Готово", "Дайын" },
         };
 
