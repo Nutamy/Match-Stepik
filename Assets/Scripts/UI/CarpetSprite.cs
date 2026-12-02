@@ -11,6 +11,32 @@ namespace UI
         private static Sprite _piece, _white;
         public static Sprite Piece => _piece != null ? _piece : (_piece = Make());
 
+        private static Sprite _frame;
+        /// <summary>Рамка клетки ковра поверх фишки: красный край, золотая полоса, золотые уголки; середина прозрачная.</summary>
+        public static Sprite Frame => _frame != null ? _frame : (_frame = MakeFrame());
+
+        private static Sprite MakeFrame()
+        {
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size, v = (y + 0.5f) / size;
+                float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
+                var c = Color.clear;
+                if (edge < 0.045f) c = Field;
+                else if (edge < 0.085f) c = Gold;
+                else if (edge < 0.1f) c = new Color(FieldDark.r, FieldDark.g, FieldDark.b, 0.8f);
+                // Золотые треугольные уголки
+                float cu = Mathf.Min(u, 1f - u), cv = Mathf.Min(v, 1f - v);
+                if (cu + cv < 0.24f) c = cu + cv < 0.2f ? Gold : Field;
+                texture.SetPixel(x, y, c);
+            }
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         /// <summary>Белый квадрат 1×1 единица мира для каймы ковра (красится через цвет).</summary>
         public static Sprite White
         {

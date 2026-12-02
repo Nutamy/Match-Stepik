@@ -18,6 +18,9 @@ namespace Game.Carpet
 
         private readonly CarpetLayer _layer;
         private readonly Dictionary<Vector2Int, SpriteRenderer> _pieces = new Dictionary<Vector2Int, SpriteRenderer>();
+        private readonly Dictionary<Vector2Int, SpriteRenderer> _frames = new Dictionary<Vector2Int, SpriteRenderer>();
+        // Над фишкой (0) и её особой картинкой (1), под вспышками и всплывающими очками
+        private const int FrameSortingOrder = 2;
         private readonly Transform _board;
 
         public Sprite Icon => UI.CarpetSprite.Piece;
@@ -41,6 +44,17 @@ namespace Game.Carpet
                 float size = renderer.sprite.rect.width / renderer.sprite.pixelsPerUnit;
                 go.transform.localScale = Vector3.one / size;
                 _pieces[cell] = renderer;
+
+                // Рамка поверх фишки: фишка закрывает кусок почти целиком, а по рамке видно, где ковёр ещё есть
+                var frameGo = new GameObject($"CarpetFrame {cell.x},{cell.y}", typeof(SpriteRenderer));
+                frameGo.transform.SetParent(board, false);
+                frameGo.transform.localPosition = new Vector3(p.x, p.y, p.z - DepthBehindTiles);
+                var frame = frameGo.GetComponent<SpriteRenderer>();
+                frame.sprite = UI.CarpetSprite.Frame;
+                frame.sortingOrder = FrameSortingOrder;
+                float frameSize = frame.sprite.rect.width / frame.sprite.pixelsPerUnit;
+                frameGo.transform.localScale = Vector3.one / frameSize;
+                _frames[cell] = frame;
             }
             _grid = grid;
             RebuildOutline();
@@ -98,6 +112,16 @@ namespace Game.Carpet
             _pieces.Remove(cell);
             world = piece.transform.position;
             RebuildOutline();
+            if (_frames.TryGetValue(cell, out var frame) && frame != null)
+            {
+                _frames.Remove(cell);
+                var ft = frame.transform;
+                DOTween.Sequence()
+                    .Append(ft.DOScale(ft.localScale * 1.15f, 0.1f))
+                    .Append(frame.DOFade(0f, 0.2f))
+                    .OnComplete(() => Object.Destroy(frame.gameObject))
+                    .SetLink(frame.gameObject);
+            }
             var t = piece.transform;
             DOTween.Sequence()
                 .Append(t.DOScale(t.localScale * 1.12f, 0.08f))
