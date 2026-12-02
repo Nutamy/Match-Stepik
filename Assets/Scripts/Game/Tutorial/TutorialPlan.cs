@@ -20,7 +20,9 @@ namespace Game.Tutorial
         // Первый уровень с ковром: только текст
         Carpet,
         // Первый уровень с сундуками: только текст
-        Chest
+        Chest,
+        // Первый уровень с кумысом: только текст
+        Drop
     }
 
     /// <summary>
@@ -35,7 +37,11 @@ namespace Game.Tutorial
         public static TutorialStep For(int level, bool isCollect, bool hasCarpet) => For(level, isCollect, hasCarpet, false);
 
         /// <summary>То же с сундуками: о них подсказка важнее всего — без неё непонятно, как их ломать.</summary>
-        public static TutorialStep For(int level, bool isCollect, bool hasCarpet, bool hasChests)
+        public static TutorialStep For(int level, bool isCollect, bool hasCarpet, bool hasChests) =>
+            For(level, isCollect, hasCarpet, hasChests, false);
+
+        /// <summary>То же с кумысом: торсык ведёт себя не как фишка, поэтому о нём подсказка в первую очередь.</summary>
+        public static TutorialStep For(int level, bool isCollect, bool hasCarpet, bool hasChests, bool hasDrops)
         {
             switch (level)
             {
@@ -43,6 +49,7 @@ namespace Game.Tutorial
                 case 2: return TutorialStep.Rocket;
                 case 3: return TutorialStep.Combo;
             }
+            if (hasDrops) return TutorialStep.Drop;
             if (hasChests) return TutorialStep.Chest;
             if (hasCarpet) return TutorialStep.Carpet;
             if (isCollect) return TutorialStep.Collect;
@@ -50,7 +57,8 @@ namespace Game.Tutorial
         }
 
         /// <summary>Подсказка только текстом, без руки на поле.</summary>
-        public static bool IsTextOnly(TutorialStep step) => step == TutorialStep.Collect || step == TutorialStep.Carpet || step == TutorialStep.Chest;
+        public static bool IsTextOnly(TutorialStep step) => step == TutorialStep.Collect || step == TutorialStep.Carpet || step == TutorialStep.Chest
+                                                          || step == TutorialStep.Drop;
 
         /// <summary>Ключ PlayerPrefs «урок пройден»: уроки ходов — по уровню, подсказки о цели — один раз на игру.</summary>
         public static string DoneKey(TutorialStep step, int level) =>
@@ -67,6 +75,7 @@ namespace Game.Tutorial
                 case TutorialStep.Collect: return "tutorial.collect";
                 case TutorialStep.Carpet: return "tutorial.carpet";
                 case TutorialStep.Chest: return "tutorial.chest";
+                case TutorialStep.Drop: return "tutorial.drop";
                 default: return null;
             }
         }

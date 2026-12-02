@@ -8,7 +8,10 @@ namespace Game.Tiles
         Blank,
         Jelly,
         // Сундук-препятствие: стоит в клетке вместо фишки, его не двигают, ломается от совпадений рядом
-        Chest
+        Chest,
+        // Кумыс-торсык: в линию не собирается, его не двигают и не взрывают, но он падает вместе с фишками;
+        // дошёл до нижней клетки столбца — засчитан цели
+        Drop
     }
     [CreateAssetMenu(fileName = "TileConfig", menuName = "Configs/TileConfig")]
     public class TileConfig : ScriptableObject

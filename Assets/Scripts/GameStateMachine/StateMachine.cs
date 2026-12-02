@@ -31,7 +31,7 @@ namespace GameStateMachine
 
         public StateMachine(GameBoard gameBoard, Grid grid, IAnimation animation, MatchFinder matchFinder, TilePool tilePool, GameProgress gameProgress, ScoreCalculator scoreCalculator, AudioManager audioManager, EndGamePanelView endGame, FXPool fxPool, ScorePopups scorePopups,
             LevelTutorial tutorial = null, Game.Carpet.CarpetBoard carpet = null,
-            Game.Chest.ChestBoard chests = null)
+            Game.Chest.ChestBoard chests = null, Game.Drop.DropBoard drops = null)
         {
             _gameBoard = gameBoard;
             _grid = grid;
@@ -50,7 +50,7 @@ namespace GameStateMachine
                 new PlayerTurnState(_grid, this, _animation, _audioManager, _gameBoard, tutorial),
                 new SwapTilesState(_grid, this, _animation, _matchFinder, _gameProgress, _audioManager, turnCombo),
                 new RemoveTilesState(_grid, this, _animation, _matchFinder, _scoreCalculator, _audioManager, _fxPool, _gameBoard, scorePopups, turnCombo, _gameProgress, carpet, chests),
-                new RefillGridState(_grid, this, _animation, _matchFinder, _tilePool, _gameBoard.transform, _gameProgress, _audioManager, _gameBoard),
+                new RefillGridState(_grid, this, _animation, _matchFinder, _tilePool, _gameBoard.transform, _gameProgress, _audioManager, _gameBoard, drops, _fxPool),
                 new BonusState(_grid, this, _matchFinder, _gameProgress, _audioManager, _gameBoard, scorePopups, _animation),
                 new WinState(_endGame),
                 new LoseState(_endGame)

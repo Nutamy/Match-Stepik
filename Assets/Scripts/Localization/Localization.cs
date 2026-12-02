@@ -117,6 +117,7 @@ namespace Localization
             ["tutorial.collect"] = new[] { "Collect the tiles shown at the top before the moves run out", "Собери фишки, которые показаны вверху, пока не кончились ходы", "Жүрістер біткенше жоғарыда көрсетілген фишкаларды жина" },
             ["tutorial.carpet"] = new[] { "Clear the tiles on the carpet until the whole carpet is gone", "Убирай фишки с ковра, пока он не исчезнет целиком", "Кілем толық жоғалғанша оның үстіндегі фишкаларды жина" },
             ["tutorial.chest"] = new[] { "Match tiles next to the chests to break them all. A chest with iron straps takes two hits", "Собирай фишки рядом с сундуками, чтобы разбить их все. Сундук с железными ремнями выдерживает два удара", "Барлық сандықты сындыру үшін олардың қасындағы фишкаларды жина. Темір белдігі бар сандық екі соққыға шыдайды" },
+            ["tutorial.drop"] = new[] { "Bring the kumys flasks to the very bottom of the board: clear the tiles under them. A rocket along the column helps a lot", "Доведи торсыки с кумысом до самого низа поля: убирай фишки под ними. Ракета по столбцу очень помогает", "Қымызы бар торсықтарды алаңның ең төменгі жағына жеткіз: астындағы фишкаларды жина. Бағана бойымен ұшатын зымыран көп көмектеседі" },
             ["tutorial.combo"] = new[] { "Swap the rocket with the bomb for a big blast!", "Поменяй ракету с бомбой: будет большой взрыв!", "Зымыран мен бомбаны ауыстыр: үлкен жарылыс болады!" },
             ["settings.done"] = new[] { "Done", "Готово", "Дайын" },
         };

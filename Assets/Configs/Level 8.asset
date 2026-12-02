@@ -63,9 +63,19 @@ MonoBehaviour:
     yPosition: 8
   _width: 9
   _height: 9
-  _goalScore: 2600
-  _moves: 25
+  _goalScore: 0
+  _moves: 33
   _tileSets: 5
   _levelNumber: 8
-  _twoStarScore: 3300
-  _threeStarScore: 3650
+  _collectGoals: []
+  _carpetCells: []
+  _chests: []
+  _dropItems:
+  - xPosition: 2
+    yPosition: 5
+  - xPosition: 4
+    yPosition: 6
+  - xPosition: 6
+    yPosition: 5
+  _twoStarScore: 3150
+  _threeStarScore: 4450

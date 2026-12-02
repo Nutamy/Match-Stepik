@@ -27,10 +27,10 @@ namespace Game.Tutorial
         private bool _tried;
 
         public LevelTutorial(int level, Grid grid, GameBoard board, TMP_Text style, bool isCollect = false, bool hasCarpet = false,
-            bool hasChests = false)
+            bool hasChests = false, bool hasDrops = false)
         {
             _level = level;
-            _step = TutorialPlan.For(level, isCollect, hasCarpet, hasChests);
+            _step = TutorialPlan.For(level, isCollect, hasCarpet, hasChests, hasDrops);
             _grid = grid;
             _board = board;
             _style = style;
@@ -49,6 +49,7 @@ namespace Game.Tutorial
             PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Collect, 0));
             PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Carpet, 0));
             PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Chest, 0));
+            PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Drop, 0));
             PlayerPrefs.Save();
         }
 

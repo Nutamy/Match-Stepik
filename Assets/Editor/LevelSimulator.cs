@@ -139,9 +139,12 @@ public static class LevelSimulator
             .Select(c => (new Vector2Int(c.XPosition, c.YPosition), c.Strength)).ToList();
         board.SetChests(chests);
         int chestCount = board.ChestsTotal;
-        bool hasTargets = goals.Length > 0 || carpetCount > 0 || chestCount > 0;
+        // Кумыс: торсыки надо довести до нижней клетки столбца
+        board.SetDrops(level.DropItems.Select(c => new Vector2Int(c.XPosition, c.YPosition)).ToList());
+        int dropCount = board.DropsTotal;
+        bool hasTargets = goals.Length > 0 || carpetCount > 0 || chestCount > 0 || dropCount > 0;
         bool Reached(int s) => hasTargets
-            ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) && board.CarpetLeft == 0 && board.ChestsLeft == 0
+            ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) && board.CarpetLeft == 0 && board.ChestsLeft == 0 && board.DropsLeft == 0
             : s >= level.GoalScore;
         var fullCollected = new int[runs];
         int wins = 0;
@@ -163,7 +166,8 @@ public static class LevelSimulator
 
             fullScores[run] = score;
             fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0)
-                : carpetCount > 0 ? carpetCount - board.CarpetLeft : chestCount - board.ChestsLeft;
+                : carpetCount > 0 ? carpetCount - board.CarpetLeft
+                : chestCount > 0 ? chestCount - board.ChestsLeft : dropCount - board.DropsLeft;
             if (wonAt > 0)
             {
                 wins++;
@@ -195,7 +199,8 @@ public static class LevelSimulator
             GoalText = hasTargets
                 ? string.Join(" + ", goals.Select(g => $"собрать {g.Count} фишки #{g.TileIndex}")
                     .Concat(carpetCount > 0 ? new[] { $"ковёр {carpetCount}" } : new string[0])
-                    .Concat(chestCount > 0 ? new[] { $"сундуки {chestCount}" } : new string[0]))
+                    .Concat(chestCount > 0 ? new[] { $"сундуки {chestCount}" } : new string[0])
+                    .Concat(dropCount > 0 ? new[] { $"кумыс {dropCount}" } : new string[0]))
                 : level.GoalScore.ToString(),
             FullCollected = fullCollected,
             WinRate = (float)wins / runs,
@@ -263,6 +268,31 @@ public static class LevelSimulator
 
         private bool IsChest(int x, int y) => _chests != null && _chests.Has(x, y);
 
+        // Кумыс: торсык падает как фишка, но не собирается, не двигается и не взрывается
+        private List<Vector2Int> _dropStart = new List<Vector2Int>();
+        private Game.Drop.DropLayer _drops;
+        private bool[,] _drop;
+        public int DropsTotal => _drops != null ? _drops.Total : 0;
+        public int DropsLeft => _drops != null ? _drops.Remaining : 0;
+
+        public void SetDrops(List<Vector2Int> cells)
+        {
+            _dropStart = cells;
+            _drops = new Game.Drop.DropLayer(cells, _w, _h, (x, y) => !_blank[x, y]);
+            _drop = new bool[_w, _h];
+            foreach (var c in _drops.Start) _drop[c.x, c.y] = true;
+        }
+
+        private bool IsDrop(int x, int y) => _drop != null && In(x, y) && _drop[x, y];
+
+        private bool IsUnderDrop(Vector2Int c)
+        {
+            if (_drop == null) return false;
+            for (int y = c.y + 1; y < _h; y++)
+                if (_drop[c.x, y]) return true;
+            return false;
+        }
+
         public bool GoalsDone(int[] counts)
         {
             for (int i = 0; i < _goalColors.Length; i++)
@@ -272,7 +302,7 @@ public static class LevelSimulator
 
         private object Key(int x, int y)
         {
-            if (!In(x, y) || _blank[x, y] || IsChest(x, y)) return null;
+            if (!In(x, y) || _blank[x, y] || IsChest(x, y) || IsDrop(x, y)) return null;
             if (_special[x, y] != TileSpecial.None) return _id[x, y];
             return _color[x, y];
         }
@@ -280,7 +310,7 @@ public static class LevelSimulator
         private TileSpecial Special(int x, int y) => In(x, y) ? _special[x, y] : TileSpecial.None;
         private bool Clearable(int x, int y) => Key(x, y) != null;
         private object Color(int x, int y) =>
-            In(x, y) && !_blank[x, y] && !IsChest(x, y) && _special[x, y] == TileSpecial.None ? (object)_color[x, y] : null;
+            In(x, y) && !_blank[x, y] && !IsChest(x, y) && !IsDrop(x, y) && _special[x, y] == TileSpecial.None ? (object)_color[x, y] : null;
 
         public void Fill()
         {
@@ -296,11 +326,12 @@ public static class LevelSimulator
                 Array.Clear(_collected, 0, _collected.Length);
                 if (_carpetStart != null) SetCarpet(_carpetStart);
                 SetChests(_chestStart);
+                SetDrops(_dropStart);
 
                 for (int x = 0; x < _w; x++)
                 for (int y = 0; y < _h; y++)
                 {
-                    if (_blank[x, y] || IsChest(x, y)) continue;
+                    if (_blank[x, y] || IsChest(x, y) || IsDrop(x, y)) continue;
                     int c = _random.Next(_colors);
                     for (int i = 0; i < 50 && MoveFinder.CreatesLineWithPlaced(Key, _w, _h, x, y, c); i++) c = _random.Next(_colors);
                     _color[x, y] = c;
@@ -327,6 +358,8 @@ public static class LevelSimulator
             {
                 var all = new List<(Vector2Int, Vector2Int)>();
                 var special = new List<(Vector2Int, Vector2Int)>();
+                // Ходы под торсыком (в его столбце ниже него): живой игрок на уровне с кумысом целится именно туда
+                var underDrop = new List<(Vector2Int, Vector2Int)>();
                 for (int x = 0; x < _w; x++)
                 for (int y = 0; y < _h; y++)
                 foreach (var d in Directions)
@@ -344,14 +377,18 @@ public static class LevelSimulator
                     Swap(a, b);
                     bool ok = MatchGrouping.FindGroups(_w, _h, Key).Count > 0;
                     Swap(a, b);
-                    if (ok) all.Add((a, b));
+                    if (!ok) continue;
+                    all.Add((a, b));
+                    if (IsUnderDrop(a) || IsUnderDrop(b)) underDrop.Add((a, b));
                 }
 
                 if (all.Count > 0)
                 {
                     var move = special.Count > 0 && _random.Next(2) == 0
                         ? special[_random.Next(special.Count)]
-                        : all[_random.Next(all.Count)];
+                        : underDrop.Count > 0 && _random.Next(2) == 0
+                            ? underDrop[_random.Next(underDrop.Count)]
+                            : all[_random.Next(all.Count)];
                     points = Play(move.Item1, move.Item2);
                     return true;
                 }
@@ -444,17 +481,34 @@ public static class LevelSimulator
             return points;
         }
 
-        // Как RefillGridState: фишки падают сквозь пустые клетки уровня, сверху приходят новые
+        // Как RefillGridState: фишки и торсыки падают сквозь пустые клетки уровня, сверху приходят новые;
+        // торсык на нижней клетке столбца засчитывается, и столбец осыпается ещё раз
         private void Refill()
+        {
+            RefillOnce();
+            while (_drops != null)
+            {
+                var arrived = _drops.Arrived(IsDrop);
+                if (arrived.Count == 0) break;
+                foreach (var c in arrived)
+                {
+                    _drop[c.x, c.y] = false;
+                    _drops.Collect();
+                }
+                RefillOnce();
+            }
+        }
+
+        private void RefillOnce()
         {
             for (int x = 0; x < _w; x++)
             for (int y = 0; y < _h; y++)
             {
-                if (_blank[x, y] || IsChest(x, y) || Key(x, y) != null) continue;
+                if (_blank[x, y] || IsChest(x, y) || IsDrop(x, y) || Key(x, y) != null) continue;
                 int source = -1;
                 for (int i = y + 1; i < _h; i++)
                 {
-                    if (_blank[x, i] || Key(x, i) == null) continue;
+                    if (_blank[x, i] || Key(x, i) == null && !IsDrop(x, i)) continue;
                     source = i;
                     break;
                 }
@@ -464,6 +518,11 @@ public static class LevelSimulator
                     _color[x, y] = _color[x, source];
                     _special[x, y] = _special[x, source];
                     _id[x, y] = _id[x, source];
+                    if (_drop != null)
+                    {
+                        _drop[x, y] = _drop[x, source];
+                        _drop[x, source] = false;
+                    }
                     _color[x, source] = null;
                     _special[x, source] = TileSpecial.None;
                     _id[x, source] = null;
