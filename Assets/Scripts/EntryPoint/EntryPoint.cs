@@ -131,6 +131,19 @@ namespace EntryPoint
             _grid.SetupGrid(_levelConfig.Width, _levelConfig.Height);
             // Пороги звёзд до загрузки уровня: шкала очков строится по ним при первом обновлении
             _gameProgress.SetStarScores(_levelConfig.TwoStarScore, _levelConfig.ThreeStarScore);
+            // Цели «собери N фишек»: номер в наборе уровня → сама фишка (TileConfig)
+            var collectGoals = new System.Collections.Generic.List<(object, int)>();
+            var tileSet = _gameResourcesLoader.LoadedConfig;
+            foreach (var goal in _levelConfig.CollectGoals)
+            {
+                if (tileSet == null || goal.TileIndex < 0 || goal.TileIndex >= tileSet.Set.Count)
+                {
+                    Debug.LogError($"Level {_levelConfig.LevelNumber}: collect goal tile {goal.TileIndex} is not in the tile set");
+                    continue;
+                }
+                collectGoals.Add((tileSet.Set[goal.TileIndex], goal.Count));
+            }
+            _gameProgress.SetCollectGoals(collectGoals);
             _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
 
             _blankTileSetup.SetupBlanks(_levelConfig);

@@ -31,8 +31,10 @@ namespace GameStateMachine.States
         // «Керемет!» по-казахски, «Отлично!» по-русски, «Awesome!» по-английски
         private static string PraiseText => Localization.Loc.Get("praise");     
 
-        public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo)
+        public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo,
+            GameProgress gameProgress = null)
         {
+            _gameProgress = gameProgress;
             _grid = grid;
             _stateSwitcher = stateSwitcher;
             _animation = animation;
@@ -417,7 +419,20 @@ namespace GameStateMachine.States
                 if (cancelled || tile == null) return;
             }
             _fxPool.PlayFX(tile.transform.position, _gameBoard.transform, TileColor(tile));
+            CountCollected(tile);
             await _animation.PopOut(tile.gameObject, PopDuration);
+        }
+
+        private void CountCollected(Tile tile)
+        {
+            if (_gameProgress == null || !_gameProgress.HasCollectGoals) return;
+            if (tile.Special != TileSpecial.None || tile.TileConfig == null) return;
+            int goal = _gameProgress.RegisterRemoved(tile.TileConfig);
+            if (goal < 0) return;
+            var target = _gameProgress.CollectTarget?.Invoke(goal);
+            if (target.HasValue)
+                CollectFly.Play(_gameBoard.transform, tile.TileConfig.Sprite, tile.transform.position, target.Value,
+                    tile.transform.lossyScale);
         }
 
         private const float PopDuration = 0.22f;

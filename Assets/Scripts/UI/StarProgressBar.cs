@@ -84,7 +84,15 @@ namespace UI
             int[] thresholds = { _progress.GoalScore, _progress.TwoStarScore, _progress.ThreeStarScore };
             float fromShare = 0f;
             int fromScore = 0;
-            for (int i = 0; i < thresholds.Length; i++)
+            int first = 0;
+            // Уровень «собери»: первый отрезок — доля собранных фишек, дальше по очкам до второй и третьей звезды
+            if (_progress.HasCollectGoals)
+            {
+                if (!_progress.IsGoalReached) return Mathf.Lerp(0f, StarPosition(0), _progress.Collect.Share);
+                fromShare = StarPosition(0);
+                first = 1;
+            }
+            for (int i = first; i < thresholds.Length; i++)
             {
                 float toShare = StarPosition(i);
                 int toScore = Mathf.Max(thresholds[i], fromScore + 1);
@@ -108,7 +116,7 @@ namespace UI
             else
                 _fill.sizeDelta = new Vector2(target, _fill.sizeDelta.y);
             // Пустая полоска не должна показывать «точку» из скруглений
-            _fill.gameObject.SetActive(_progress.Score > 0);
+            _fill.gameObject.SetActive(_progress.Score > 0 || _progress.HasCollectGoals && _progress.Collect.Share > 0f);
 
             int stars = _progress.Stars;
             for (int i = 0; i < _stars.Length; i++)

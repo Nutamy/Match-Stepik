@@ -30,6 +30,17 @@ public static class LevelSimulator
         public int[] FullScores;
         // Итоговый счёт побед: игра до цели, затем бонус (оставшиеся ходы → ракеты), как в игре
         public int[] WinFinalScores;
+        // Уровень «собери»: сколько фишек первой цели собрано за все ходы (по ним подбирается число N)
+        public int[] FullCollected;
+        public string GoalText;
+
+        public int CollectForWinRate(float winRate)
+        {
+            if (FullCollected == null || FullCollected.Length == 0) return 0;
+            var sorted = FullCollected.OrderBy(s => s).ToArray();
+            int index = Mathf.Clamp(Mathf.FloorToInt((1f - winRate) * sorted.Length), 0, sorted.Length - 1);
+            return sorted[index];
+        }
 
         public int FinalScoreAt(float share)
         {
@@ -60,7 +71,7 @@ public static class LevelSimulator
         {
             var r = Simulate(level, runs, 12345 + level.LevelNumber);
             var s = r.FullScores.OrderBy(x => x).ToArray();
-            sb.AppendLine($"{r.Level} | {r.Width}x{r.Height} | {r.Colors} | {r.Blanks} | {r.Moves} | {r.Goal} | {r.WinRate:P0} | " +
+            sb.AppendLine($"{r.Level} | {r.Width}x{r.Height} | {r.Colors} | {r.Blanks} | {r.Moves} | {r.GoalText} | {r.WinRate:P0} | " +
                           $"{(r.MedianMovesToWin > 0 ? r.MedianMovesToWin.ToString() : "—")} | {s[s.Length / 4]} / {s[s.Length / 2]} / {s[s.Length * 3 / 4]}");
         }
         return sb.ToString();
@@ -109,6 +120,11 @@ public static class LevelSimulator
         int colors = ColorsFor(level);
         var random = new System.Random(seed);
         var board = new Board(level.Width, level.Height, colors, blanks, random);
+        // Цели «собери»: номер фишки в наборе = номер цвета в модели (цвета выпадают равновероятно, как в игре)
+        var goals = level.CollectGoals.Select(g => (g.TileIndex, g.Count)).ToArray();
+        board.SetGoals(goals.Select(g => g.TileIndex).ToArray());
+        bool Reached(int s) => goals.Length > 0 ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) : s >= level.GoalScore;
+        var fullCollected = new int[runs];
         int wins = 0;
         var movesToWin = new List<int>();
         var fullScores = new int[runs];
@@ -123,10 +139,11 @@ public static class LevelSimulator
             {
                 if (!board.TryPlayRandomMove(out int points)) break;
                 score += points;
-                if (wonAt < 0 && score >= level.GoalScore) wonAt = move;
+                if (wonAt < 0 && Reached(score)) wonAt = move;
             }
 
             fullScores[run] = score;
+            fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0) : 0;
             if (wonAt > 0)
             {
                 wins++;
@@ -137,13 +154,13 @@ public static class LevelSimulator
             board.Fill();
             int finalScore = 0;
             int used = 0;
-            while (used < level.Moves && finalScore < level.GoalScore)
+            while (used < level.Moves && !Reached(finalScore))
             {
                 if (!board.TryPlayRandomMove(out int points)) break;
                 finalScore += points;
                 used++;
             }
-            if (finalScore >= level.GoalScore)
+            if (Reached(finalScore))
             {
                 finalScore += board.PlayBonus(level.Moves - used);
                 winFinal.Add(finalScore);
@@ -155,6 +172,10 @@ public static class LevelSimulator
         {
             Level = level.LevelNumber, Width = level.Width, Height = level.Height, Colors = colors,
             Moves = level.Moves, Goal = level.GoalScore, Blanks = blankCount,
+            GoalText = goals.Length > 0
+                ? string.Join(" + ", goals.Select(g => $"собрать {g.Count} фишки #{g.TileIndex}"))
+                : level.GoalScore.ToString(),
+            FullCollected = fullCollected,
             WinRate = (float)wins / runs,
             MedianMovesToWin = movesToWin.Count > 0 ? movesToWin[movesToWin.Count / 2] : 0,
             FullScores = fullScores,
@@ -183,6 +204,25 @@ public static class LevelSimulator
 
         private bool In(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h;
 
+        // Цели «собери»: цвета и сколько каждого убрано с начала партии (как RemoveTilesState: только обычные фишки)
+        private int[] _goalColors = new int[0];
+        private int[] _collected = new int[0];
+
+        public void SetGoals(int[] colors)
+        {
+            _goalColors = colors;
+            _collected = new int[colors.Length];
+        }
+
+        public int CollectedOf(int goal) => _collected[goal];
+
+        public bool GoalsDone(int[] counts)
+        {
+            for (int i = 0; i < _goalColors.Length; i++)
+                if (_collected[i] < counts[i]) return false;
+            return true;
+        }
+
         private object Key(int x, int y)
         {
             if (!In(x, y) || _blank[x, y]) return null;
@@ -206,6 +246,7 @@ public static class LevelSimulator
                     _id[x, y] = null;
                     _color[x, y] = null;
                 }
+                Array.Clear(_collected, 0, _collected.Length);
 
                 for (int x = 0; x < _w; x++)
                 for (int y = 0; y < _h; y++)
@@ -323,6 +364,9 @@ public static class LevelSimulator
 
                 foreach (var c in result.Remove)
                 {
+                    if (_special[c.x, c.y] == TileSpecial.None && _color[c.x, c.y].HasValue)
+                        for (int g = 0; g < _goalColors.Length; g++)
+                            if (_goalColors[g] == _color[c.x, c.y].Value) _collected[g]++;
                     _color[c.x, c.y] = null;
                     _special[c.x, c.y] = TileSpecial.None;
                     _id[c.x, c.y] = null;

@@ -49,6 +49,8 @@ namespace Animations
 
         public void AnimateTile(Tile tile, float value)
         {
+            // Выбора нет (клетка −1, −1) — анимировать нечего
+            if (tile == null) return;
             tile.transform.DOScale(value, 0.3f).SetEase(Ease.OutCubic).SetLink(tile.gameObject);
         }
 

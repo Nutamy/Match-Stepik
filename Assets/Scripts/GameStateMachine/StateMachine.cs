@@ -48,7 +48,7 @@ namespace GameStateMachine
                 new PrepareState(this, _gameBoard),
                 new PlayerTurnState(_grid, this, _animation, _audioManager, _gameBoard, tutorial),
                 new SwapTilesState(_grid, this, _animation, _matchFinder, _gameProgress, _audioManager, turnCombo),
-                new RemoveTilesState(_grid, this, _animation, _matchFinder, _scoreCalculator, _audioManager, _fxPool, _gameBoard, scorePopups, turnCombo),
+                new RemoveTilesState(_grid, this, _animation, _matchFinder, _scoreCalculator, _audioManager, _fxPool, _gameBoard, scorePopups, turnCombo, _gameProgress),
                 new RefillGridState(_grid, this, _animation, _matchFinder, _tilePool, _gameBoard.transform, _gameProgress, _audioManager, _gameBoard),
                 new BonusState(_grid, this, _matchFinder, _gameProgress, _audioManager, _gameBoard, scorePopups, _animation),
                 new WinState(_endGame),

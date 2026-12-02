@@ -33,9 +33,12 @@ MonoBehaviour:
     yPosition: 5
   _width: 9
   _height: 9
-  _goalScore: 1700
+  _goalScore: 0
   _moves: 22
   _tileSets: 4
   _levelNumber: 5
-  _twoStarScore: 2450
-  _threeStarScore: 2750
+  _collectGoals:
+  - _tileIndex: 0
+    _count: 45
+  _twoStarScore: 2400
+  _threeStarScore: 3000

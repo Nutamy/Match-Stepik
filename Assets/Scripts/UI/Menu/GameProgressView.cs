@@ -1,4 +1,5 @@
 ﻿using Animations;
+using DG.Tweening;
 using Game.Score;
 using TMPro;
 using UnityEngine;
@@ -48,6 +49,7 @@ namespace UI.Menu
             Subscribe();
 
             ApplyLayout();
+            CreateCollectCounters();
             CreateBar();
 
             // ПРИНУДИТЕЛЬНО обновляем текст при старте
@@ -113,6 +115,7 @@ namespace UI.Menu
             Unsubscribe();
             _gameProgress.OnScoreChanged += UpdateScore;
             _gameProgress.OnMove += UpdateMoves;
+            _gameProgress.OnCollected += UpdateCollected;
         }
 
         private void Unsubscribe()
@@ -120,6 +123,7 @@ namespace UI.Menu
             if (_gameProgress == null) return;
             _gameProgress.OnScoreChanged -= UpdateScore;
             _gameProgress.OnMove -= UpdateMoves; // Исправлено (было дублирование Score)
+            _gameProgress.OnCollected -= UpdateCollected;
         }
 
         private void OnDisable() => Unsubscribe();
@@ -127,13 +131,17 @@ namespace UI.Menu
         private void RefreshAllText()
         {
             _score.text = _gameProgress.Score.ToString();
+            if (_gameProgress.HasCollectGoals && _collectIcons.Count == 0) CreateCollectCounters();
             _goalScore.text = _gameProgress.GoalScore.ToString(); // Здесь должна появиться цифра!
+            for (int i = 0; i < _collectCounts.Count; i++) _collectCounts[i].text = _gameProgress.Collect.Remaining(i).ToString();
             _moves.text = _gameProgress.Moves.ToString();
             _bar?.Relayout();
         }
 
         private void UpdateScore()
         {
+            // Цели «собери» задаются, когда уровень уже загружен (после Start этого экрана)
+            if (_gameProgress.HasCollectGoals && _collectIcons.Count == 0) CreateCollectCounters();
             _score.text = _gameProgress.Score.ToString();
             _goalScore.text = _gameProgress.GoalScore.ToString();
             UpdateBar();
@@ -145,6 +153,74 @@ namespace UI.Menu
                 // сбросит масштаб в 1 перед каждым новым "пушем"
                 _animation.PunchScoreText(_score.gameObject);
             }
+        }
+
+        // ---------- Цель «собери N фишек»: вместо числа цели — значок фишки и сколько осталось ----------
+
+        private const float CollectIconSize = 66f;
+        private const float CollectFontSize = 56f;
+        private readonly System.Collections.Generic.List<UnityEngine.UI.Image> _collectIcons = new System.Collections.Generic.List<UnityEngine.UI.Image>();
+        private readonly System.Collections.Generic.List<TMP_Text> _collectCounts = new System.Collections.Generic.List<TMP_Text>();
+
+        private void CreateCollectCounters()
+        {
+            if (_gameProgress == null || !_gameProgress.HasCollectGoals || _collectIcons.Count > 0) return;
+            _goalScore.gameObject.SetActive(false);
+
+            var row = new GameObject("CollectGoals", typeof(RectTransform), typeof(UnityEngine.UI.HorizontalLayoutGroup));
+            var rowRect = (RectTransform)row.transform;
+            rowRect.SetParent(_goalScore.rectTransform.parent, false);
+            rowRect.anchorMin = _goalScore.rectTransform.anchorMin;
+            rowRect.anchorMax = _goalScore.rectTransform.anchorMax;
+            rowRect.pivot = _goalScore.rectTransform.pivot;
+            rowRect.anchoredPosition = _goalScore.rectTransform.anchoredPosition;
+            rowRect.sizeDelta = new Vector2(NumberBox.x, CollectIconSize);
+            var layout = row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 6f;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            int goals = _gameProgress.Collect.Count;
+            // Две цели в ячейке поуже: значки чуть меньше
+            float iconSize = goals > 1 ? CollectIconSize * 0.8f : CollectIconSize;
+            for (int i = 0; i < goals; i++)
+            {
+                var config = _gameProgress.Collect.KeyAt(i) as Game.Tiles.TileConfig;
+                var icon = UI.UiSprites.CreateImage(rowRect, "Icon" + i, config != null ? config.Sprite : null, Color.white);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                icon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+                _collectIcons.Add(icon);
+
+                var count = Instantiate(_goalScore, rowRect);
+                count.gameObject.SetActive(true);
+                count.name = "Count" + i;
+                count.enableAutoSizing = false;
+                count.fontSize = goals > 1 ? CollectFontSize * 0.85f : CollectFontSize;
+                count.alignment = TextAlignmentOptions.Left;
+                count.rectTransform.sizeDelta = new Vector2(goals > 1 ? 62f : 90f, CollectIconSize);
+                count.text = _gameProgress.Collect.Remaining(i).ToString();
+                _collectCounts.Add(count);
+            }
+
+            // Куда летят собранные фишки
+            _gameProgress.CollectTarget = index =>
+                index >= 0 && index < _collectIcons.Count && _collectIcons[index] != null
+                    ? _collectIcons[index].rectTransform.position
+                    : (Vector3?)null;
+        }
+
+        private void UpdateCollected(int index)
+        {
+            if (index < 0 || index >= _collectCounts.Count) return;
+            _collectCounts[index].text = _gameProgress.Collect.Remaining(index).ToString();
+            var icon = _collectIcons[index].transform;
+            icon.DOKill(true);
+            icon.localScale = Vector3.one;
+            icon.DOPunchScale(Vector3.one * 0.25f, 0.25f, 6).SetLink(icon.gameObject);
         }
 
         private void UpdateMoves()
