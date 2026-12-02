@@ -30,6 +30,7 @@ namespace EntryPoint
         private readonly GameData _gameData;
         private StateMachine _stateMachine;
         private Game.Tutorial.LevelTutorial _tutorial;
+        private Game.Carpet.CarpetBoard _carpet;
         private readonly Grid _grid;
         private readonly IAnimation _animation;
         private readonly MatchFinder _matchFinder;
@@ -143,6 +144,13 @@ namespace EntryPoint
                 }
                 collectGoals.Add((tileSet.Set[goal.TileIndex], goal.Count));
             }
+            // Ковёр: куски под фишками; очистить весь ковёр — тоже цель уровня (засчитывается как «собери»)
+            var carpetCells = new System.Collections.Generic.List<Vector2Int>();
+            foreach (var c in _levelConfig.CarpetCells) carpetCells.Add(new Vector2Int(c.XPosition, c.YPosition));
+            _carpet = carpetCells.Count == 0 ? null : new Game.Carpet.CarpetBoard(_gameBoard.transform, _grid, carpetCells,
+                // Пустые клетки раскладки ковра не получают (BlankTileSetup ещё не заполнен)
+                (x, y) => !System.Linq.Enumerable.Any(_levelConfig.BlankTilesLayout, b => b.XPosition == x && b.YPosition == y));
+            if (_carpet != null && _carpet.HasCarpet) collectGoals.Add((_carpet, _carpet.Total));
             _gameProgress.SetCollectGoals(collectGoals);
             _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
 
@@ -151,7 +159,7 @@ namespace EntryPoint
 
             // Обучение на уровнях 1–3 (рука показывает ход в первый ход уровня)
             _tutorial = new Game.Tutorial.LevelTutorial(_levelConfig.LevelNumber, _grid, _gameBoard,
-                _endGame != null ? _endGame.TextStyle : null);
+                _endGame != null ? _endGame.TextStyle : null, _levelConfig.IsCollectLevel, _carpet != null && _carpet.HasCarpet);
 
             // 4. ЗАПУСК СТЕЙТ-МАШИНЫ
             _stateMachine = new StateMachine(
@@ -166,7 +174,8 @@ namespace EntryPoint
                 _endGame,
                 _fxPool,
                 _scorePopups,
-                _tutorial);
+                _tutorial,
+                _carpet);
 
             // 5. ЗАВЕРШЕНИЕ ЗАГРУЗКИ
             // Прячем экран загрузки только когда всё готово

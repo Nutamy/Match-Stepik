@@ -47,9 +47,51 @@ MonoBehaviour:
     yPosition: 8
   _width: 8
   _height: 9
-  _goalScore: 2500
-  _moves: 25
+  _goalScore: 0
+  _moves: 16
   _tileSets: 4
   _levelNumber: 7
-  _twoStarScore: 3100
-  _threeStarScore: 3500
+  _collectGoals: []
+  _carpetCells:
+  - xPosition: 2
+    yPosition: 2
+  - xPosition: 2
+    yPosition: 3
+  - xPosition: 2
+    yPosition: 4
+  - xPosition: 2
+    yPosition: 5
+  - xPosition: 2
+    yPosition: 6
+  - xPosition: 3
+    yPosition: 2
+  - xPosition: 3
+    yPosition: 3
+  - xPosition: 3
+    yPosition: 4
+  - xPosition: 3
+    yPosition: 5
+  - xPosition: 3
+    yPosition: 6
+  - xPosition: 4
+    yPosition: 2
+  - xPosition: 4
+    yPosition: 3
+  - xPosition: 4
+    yPosition: 4
+  - xPosition: 4
+    yPosition: 5
+  - xPosition: 4
+    yPosition: 6
+  - xPosition: 5
+    yPosition: 2
+  - xPosition: 5
+    yPosition: 3
+  - xPosition: 5
+    yPosition: 4
+  - xPosition: 5
+    yPosition: 5
+  - xPosition: 5
+    yPosition: 6
+  _twoStarScore: 1700
+  _threeStarScore: 2400

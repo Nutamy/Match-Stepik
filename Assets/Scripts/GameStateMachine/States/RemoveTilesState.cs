@@ -32,9 +32,10 @@ namespace GameStateMachine.States
         private static string PraiseText => Localization.Loc.Get("praise");     
 
         public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo,
-            GameProgress gameProgress = null)
+            GameProgress gameProgress = null, Game.Carpet.CarpetBoard carpet = null)
         {
             _gameProgress = gameProgress;
+            _carpet = carpet;
             _grid = grid;
             _stateSwitcher = stateSwitcher;
             _animation = animation;
@@ -46,6 +47,9 @@ namespace GameStateMachine.States
             _scorePopups = scorePopups;
             _turnCombo = turnCombo;
         }
+
+        // Ковёр под фишками: убранная фишка снимает его со своей клетки
+        private readonly Game.Carpet.CarpetBoard _carpet;
 
         public void Enter() => EnterAsync().Forget(LogError);
 
@@ -410,7 +414,7 @@ namespace GameStateMachine.States
             _audioManager.PlayRocket();
         }
 
-        private async UniTask PopOutAfter(Tile tile, float delay)
+        private async UniTask PopOutAfter(Tile tile, float delay, Vector2Int cell)
         {
             if (delay > 0f)
             {
@@ -420,7 +424,18 @@ namespace GameStateMachine.States
             }
             _fxPool.PlayFX(tile.transform.position, _gameBoard.transform, TileColor(tile));
             CountCollected(tile);
+            ClearCarpet(cell);
             await _animation.PopOut(tile.gameObject, PopDuration);
+        }
+
+        private void ClearCarpet(Vector2Int cell)
+        {
+            if (_carpet == null || !_carpet.TryClear(cell, out var world)) return;
+            int goal = _gameProgress != null ? _gameProgress.RegisterRemoved(_carpet) : -1;
+            if (goal < 0) return;
+            var target = _gameProgress.CollectTarget?.Invoke(goal);
+            if (target.HasValue)
+                CollectFly.Play(_gameBoard.transform, _carpet.Icon, world, target.Value, _carpet.PieceScale);
         }
 
         private void CountCollected(Tile tile)
@@ -488,7 +503,7 @@ namespace GameStateMachine.States
                 var position = grid.WorldToGrid(tile.transform.localPosition);
                 grid.SetValue(position.x, position.y, null);
                 delays.TryGetValue(tile, out float delay);
-                animations.Add(PopOutAfter(tile, delay));
+                animations.Add(PopOutAfter(tile, delay, position));
             }
 
             await UniTask.WhenAll(animations);

@@ -111,6 +111,8 @@ namespace Localization
             ["settings.off"] = new[] { "Off", "Выкл", "Өшірулі" },
             ["tutorial.match3"] = new[] { "Swap two neighbouring tiles to make 3 in a row", "Поменяй две соседние фишки и собери 3 в ряд", "Көрші екі фишканы ауыстырып, қатарынан 3 жина" },
             ["tutorial.rocket"] = new[] { "Make 4 in a row to get a rocket!", "Собери 4 в ряд и получишь ракету!", "Қатарынан 4 жина, зымыран аласың!" },
+            ["tutorial.collect"] = new[] { "Collect the tiles shown at the top before the moves run out", "Собери фишки, которые показаны вверху, пока не кончились ходы", "Жүрістер біткенше жоғарыда көрсетілген фишкаларды жина" },
+            ["tutorial.carpet"] = new[] { "Clear the tiles on the carpet until the whole carpet is gone", "Убирай фишки с ковра, пока он не исчезнет целиком", "Кілем толық жоғалғанша оның үстіндегі фишкаларды жина" },
             ["tutorial.combo"] = new[] { "Swap the rocket with the bomb for a big blast!", "Поменяй ракету с бомбой: будет большой взрыв!", "Зымыран мен бомбаны ауыстыр: үлкен жарылыс болады!" },
             ["settings.done"] = new[] { "Done", "Готово", "Дайын" },
         };

@@ -188,8 +188,10 @@ namespace UI.Menu
             float iconSize = goals > 1 ? CollectIconSize * 0.8f : CollectIconSize;
             for (int i = 0; i < goals; i++)
             {
-                var config = _gameProgress.Collect.KeyAt(i) as Game.Tiles.TileConfig;
-                var icon = UI.UiSprites.CreateImage(rowRect, "Icon" + i, config != null ? config.Sprite : null, Color.white);
+                var key = _gameProgress.Collect.KeyAt(i);
+                // Ключ цели — фишка (TileConfig) или что-то со своей картинкой (ковёр)
+                var sprite = key is Game.Tiles.TileConfig config ? config.Sprite : (key as IGoalIcon)?.Icon;
+                var icon = UI.UiSprites.CreateImage(rowRect, "Icon" + i, sprite, Color.white);
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
                 icon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);

@@ -31,8 +31,10 @@ namespace UI
 
         public TutorialView(Scene scene, Transform board, Vector3 fromLocal, Vector3 toLocal, string textKey, TMP_Text style)
         {
-            _hand = CreateHand(scene, board, fromLocal);
             _canvas = CreatePanel(scene, textKey, style);
+            // Без поля — подсказка только текстом
+            if (board == null) return;
+            _hand = CreateHand(scene, board, fromLocal);
             Animate(board, fromLocal, toLocal);
         }
 

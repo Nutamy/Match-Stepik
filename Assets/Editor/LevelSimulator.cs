@@ -123,7 +123,20 @@ public static class LevelSimulator
         // Цели «собери»: номер фишки в наборе = номер цвета в модели (цвета выпадают равновероятно, как в игре)
         var goals = level.CollectGoals.Select(g => (g.TileIndex, g.Count)).ToArray();
         board.SetGoals(goals.Select(g => g.TileIndex).ToArray());
-        bool Reached(int s) => goals.Length > 0 ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) : s >= level.GoalScore;
+        // Ковёр: клетки, которые надо очистить (убрать с них фишку)
+        var carpet = new bool[level.Width, level.Height];
+        int carpetCount = 0;
+        foreach (var c in level.CarpetCells)
+            if (c.XPosition < level.Width && c.YPosition < level.Height && !blanks[c.XPosition, c.YPosition] && !carpet[c.XPosition, c.YPosition])
+            {
+                carpet[c.XPosition, c.YPosition] = true;
+                carpetCount++;
+            }
+        board.SetCarpet(carpet);
+        bool hasTargets = goals.Length > 0 || carpetCount > 0;
+        bool Reached(int s) => hasTargets
+            ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) && board.CarpetLeft == 0
+            : s >= level.GoalScore;
         var fullCollected = new int[runs];
         int wins = 0;
         var movesToWin = new List<int>();
@@ -143,7 +156,7 @@ public static class LevelSimulator
             }
 
             fullScores[run] = score;
-            fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0) : 0;
+            fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0) : carpetCount - board.CarpetLeft;
             if (wonAt > 0)
             {
                 wins++;
@@ -172,8 +185,9 @@ public static class LevelSimulator
         {
             Level = level.LevelNumber, Width = level.Width, Height = level.Height, Colors = colors,
             Moves = level.Moves, Goal = level.GoalScore, Blanks = blankCount,
-            GoalText = goals.Length > 0
-                ? string.Join(" + ", goals.Select(g => $"собрать {g.Count} фишки #{g.TileIndex}"))
+            GoalText = hasTargets
+                ? string.Join(" + ", goals.Select(g => $"собрать {g.Count} фишки #{g.TileIndex}")
+                    .Concat(carpetCount > 0 ? new[] { $"ковёр {carpetCount}" } : new string[0]))
                 : level.GoalScore.ToString(),
             FullCollected = fullCollected,
             WinRate = (float)wins / runs,
@@ -216,6 +230,18 @@ public static class LevelSimulator
 
         public int CollectedOf(int goal) => _collected[goal];
 
+        private bool[,] _carpetStart;
+        private bool[,] _carpet;
+        public int CarpetLeft { get; private set; }
+
+        public void SetCarpet(bool[,] carpet)
+        {
+            _carpetStart = carpet;
+            _carpet = (bool[,])carpet.Clone();
+            CarpetLeft = 0;
+            foreach (bool b in carpet) if (b) CarpetLeft++;
+        }
+
         public bool GoalsDone(int[] counts)
         {
             for (int i = 0; i < _goalColors.Length; i++)
@@ -247,6 +273,7 @@ public static class LevelSimulator
                     _color[x, y] = null;
                 }
                 Array.Clear(_collected, 0, _collected.Length);
+                if (_carpetStart != null) SetCarpet(_carpetStart);
 
                 for (int x = 0; x < _w; x++)
                 for (int y = 0; y < _h; y++)
@@ -364,6 +391,11 @@ public static class LevelSimulator
 
                 foreach (var c in result.Remove)
                 {
+                    if (_carpet != null && _carpet[c.x, c.y])
+                    {
+                        _carpet[c.x, c.y] = false;
+                        CarpetLeft--;
+                    }
                     if (_special[c.x, c.y] == TileSpecial.None && _color[c.x, c.y].HasValue)
                         for (int g = 0; g < _goalColors.Length; g++)
                             if (_goalColors[g] == _color[c.x, c.y].Value) _collected[g]++;

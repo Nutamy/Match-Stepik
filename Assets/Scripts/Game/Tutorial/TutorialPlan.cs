@@ -14,7 +14,11 @@ namespace Game.Tutorial
         // Уровень 2: собрать 4 в ряд и получить ракету
         Rocket,
         // Уровень 3: поменять ракету с бомбой
-        Combo
+        Combo,
+        // Первый уровень «собери N фишек»: только текст
+        Collect,
+        // Первый уровень с ковром: только текст
+        Carpet
     }
 
     /// <summary>
@@ -23,16 +27,28 @@ namespace Game.Tutorial
     /// </summary>
     public static class TutorialPlan
     {
-        public static TutorialStep For(int level)
+        public static TutorialStep For(int level) => For(level, false, false);
+
+        /// <summary>Уровни 1–3 учат ходам; на первом уровне с ковром или «собери» — подсказка о цели.</summary>
+        public static TutorialStep For(int level, bool isCollect, bool hasCarpet)
         {
             switch (level)
             {
                 case 1: return TutorialStep.Match3;
                 case 2: return TutorialStep.Rocket;
                 case 3: return TutorialStep.Combo;
-                default: return TutorialStep.None;
             }
+            if (hasCarpet) return TutorialStep.Carpet;
+            if (isCollect) return TutorialStep.Collect;
+            return TutorialStep.None;
         }
+
+        /// <summary>Подсказка только текстом, без руки на поле.</summary>
+        public static bool IsTextOnly(TutorialStep step) => step == TutorialStep.Collect || step == TutorialStep.Carpet;
+
+        /// <summary>Ключ PlayerPrefs «урок пройден»: уроки ходов — по уровню, подсказки о цели — один раз на игру.</summary>
+        public static string DoneKey(TutorialStep step, int level) =>
+            IsTextOnly(step) ? "Tutorial.Done." + step : "Tutorial.Done." + level;
 
         /// <summary>Ключ перевода текста подсказки.</summary>
         public static string TextKey(TutorialStep step)
@@ -42,6 +58,8 @@ namespace Game.Tutorial
                 case TutorialStep.Match3: return "tutorial.match3";
                 case TutorialStep.Rocket: return "tutorial.rocket";
                 case TutorialStep.Combo: return "tutorial.combo";
+                case TutorialStep.Collect: return "tutorial.collect";
+                case TutorialStep.Carpet: return "tutorial.carpet";
                 default: return null;
             }
         }

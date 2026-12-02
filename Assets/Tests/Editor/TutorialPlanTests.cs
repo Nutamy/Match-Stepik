@@ -53,6 +53,21 @@ namespace Tests
         }
 
         [Test]
+        public void GoalTips_FirstCarpetOrCollectLevel_TextOnly_OncePerGame()
+        {
+            Assert.AreEqual(TutorialStep.Carpet, TutorialPlan.For(7, isCollect: false, hasCarpet: true));
+            Assert.AreEqual(TutorialStep.Collect, TutorialPlan.For(5, isCollect: true, hasCarpet: false));
+            Assert.AreEqual(TutorialStep.Match3, TutorialPlan.For(1, isCollect: true, hasCarpet: true), "уроки ходов важнее");
+            Assert.IsTrue(TutorialPlan.IsTextOnly(TutorialStep.Carpet));
+            Assert.IsFalse(TutorialPlan.IsTextOnly(TutorialStep.Rocket));
+            // Подсказка о цели — одна на игру, уроки ходов — по уровню
+            Assert.AreEqual(TutorialPlan.DoneKey(TutorialStep.Carpet, 7), TutorialPlan.DoneKey(TutorialStep.Carpet, 11));
+            Assert.AreEqual("Tutorial.Done.2", TutorialPlan.DoneKey(TutorialStep.Rocket, 2));
+            Assert.IsNotNull(TutorialPlan.TextKey(TutorialStep.Collect));
+            Assert.IsNotNull(TutorialPlan.TextKey(TutorialStep.Carpet));
+        }
+
+        [Test]
         public void PlantFourMove_GivesFourInRowMove_WithoutReadyLines()
         {
             // Шахматка из трёх цветов: ходов на 4 нет

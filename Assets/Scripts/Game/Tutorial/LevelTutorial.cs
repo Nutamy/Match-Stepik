@@ -10,6 +10,7 @@ namespace Game.Tutorial
 {
     /// <summary>
     /// Обучение на уровнях 1–3: в первый ход уровня рука показывает нужный ход, внизу — текст.
+    /// На первом уровне с ковром и на первом уровне «собери» — только текст о цели.
     /// Подсказка уходит после первого хода игрока и больше на этом уровне не показывается
     /// (если выйти из уровня, не сделав хода, она появится снова).
     /// </summary>
@@ -25,10 +26,10 @@ namespace Game.Tutorial
         private TutorialView _view;
         private bool _tried;
 
-        public LevelTutorial(int level, Grid grid, GameBoard board, TMP_Text style)
+        public LevelTutorial(int level, Grid grid, GameBoard board, TMP_Text style, bool isCollect = false, bool hasCarpet = false)
         {
             _level = level;
-            _step = TutorialPlan.For(level);
+            _step = TutorialPlan.For(level, isCollect, hasCarpet);
             _grid = grid;
             _board = board;
             _style = style;
@@ -38,10 +39,14 @@ namespace Game.Tutorial
 
         public static bool IsDone(int level) => PlayerPrefs.GetInt(DoneKeyPrefix + level, 0) == 1;
 
+        private string DoneKey => TutorialPlan.DoneKey(_step, _level);
+
         /// <summary>Забыть пройденные уроки: подсказки на уровнях 1–3 покажутся снова.</summary>
         public static void ResetAll()
         {
             for (int level = 1; level <= 3; level++) PlayerPrefs.DeleteKey(DoneKeyPrefix + level);
+            PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Collect, 0));
+            PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Carpet, 0));
             PlayerPrefs.Save();
         }
 
@@ -50,7 +55,13 @@ namespace Game.Tutorial
         {
             if (_tried) return IsShown;
             _tried = true;
-            if (_step == TutorialStep.None || IsDone(_level) || _board == null) return false;
+            if (_step == TutorialStep.None || PlayerPrefs.GetInt(DoneKey, 0) == 1 || _board == null) return false;
+
+            if (TutorialPlan.IsTextOnly(_step))
+            {
+                _view = new TutorialView(_board.gameObject.scene, null, default, default, TutorialPlan.TextKey(_step), _style);
+                return true;
+            }
 
             if (!PrepareMove(out var from, out var to)) return false;
             var fromLocal = _grid.GridToWorld(from.x, from.y);
@@ -66,7 +77,7 @@ namespace Game.Tutorial
             if (_view == null) return;
             _view.Hide();
             _view = null;
-            PlayerPrefs.SetInt(DoneKeyPrefix + _level, 1);
+            PlayerPrefs.SetInt(DoneKey, 1);
             PlayerPrefs.Save();
         }
 
