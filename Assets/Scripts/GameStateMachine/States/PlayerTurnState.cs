@@ -5,6 +5,7 @@ using Audio;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using Game.Board;
+using Game.Tutorial;
 using Game.Tiles;
 using Input;
 using UnityEngine;
@@ -22,6 +23,8 @@ namespace GameStateMachine.States
         private IAnimation _animation;
         private AudioManager _audioManager;
         private readonly GameBoard _gameBoard;
+        // Обучение на уровнях 1–3; null — урока нет
+        private readonly LevelTutorial _tutorial;
 
         // Порог свайпа в клетках поля: меньше — это нажатие, больше — обмен с соседом
         private const float SwipeThreshold = 0.4f;
@@ -46,9 +49,11 @@ namespace GameStateMachine.States
         private Vector2Int _pressCell;
         private Vector2 _pressWorld;
 
-        public PlayerTurnState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, AudioManager audioManager, GameBoard gameBoard)
+        public PlayerTurnState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, AudioManager audioManager, GameBoard gameBoard,
+            LevelTutorial tutorial = null)
         {
             _gameBoard = gameBoard;
+            _tutorial = tutorial;
             _inputReader =  new InputReader();
             _grid = grid;
             _stateSwitcher = stateSwitcher;
@@ -150,6 +155,7 @@ namespace GameStateMachine.States
             _grid.SetCurrentPosition(from);
             _grid.SetTargetPosition(to);
             _animation.AnimateTile(_grid.GetValue(from.x, from.y), 1f);
+            _tutorial?.OnPlayerMove();
             _stateSwitcher.SwichState<SwapTilesState>();
         }
 
@@ -176,6 +182,7 @@ namespace GameStateMachine.States
 
             _grid.SetCurrentPosition(cell);
             _grid.SetTargetPosition(cell);
+            _tutorial?.OnPlayerMove();
             _stateSwitcher.SwichState<SwapTilesState>();
         }
 
@@ -187,6 +194,8 @@ namespace GameStateMachine.States
             _lastTapCell = _emptyPosition;
             _inputReader.EnableInputs(true);
             DeselectTile();
+            // В первый ход уровней 1–3 рука показывает ход
+            _tutorial?.TryShow();
             RestartHintTimer();
         }
 
@@ -207,7 +216,9 @@ namespace GameStateMachine.States
         {
             bool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(HintDelay), cancellationToken: token)
                 .SuppressCancellationThrow();
-            if (cancelled || !_gameBoard.TryFindMove(out var from, out var to)) return;
+            // Пока на экране рука обучения, обычная подсказка не нужна
+            if (cancelled || _tutorial != null && _tutorial.IsShown) return;
+            if (!_gameBoard.TryFindMove(out var from, out var to)) return;
 
             var direction = to - from;
             _hintPullA = _animation.HintPull(_grid.GetValue(from.x, from.y), _grid.GridToWorld(from.x, from.y),

@@ -29,6 +29,7 @@ namespace EntryPoint
         private readonly GameBoard _gameBoard;
         private readonly GameData _gameData;
         private StateMachine _stateMachine;
+        private Game.Tutorial.LevelTutorial _tutorial;
         private readonly Grid _grid;
         private readonly IAnimation _animation;
         private readonly MatchFinder _matchFinder;
@@ -104,6 +105,8 @@ namespace EntryPoint
         public void Dispose()
         {
             _stateMachine?.Dispose();
+            _tutorial?.Dispose();
+            _tutorial = null;
             _stateMachine = null;
         }
 
@@ -133,6 +136,10 @@ namespace EntryPoint
             _blankTileSetup.SetupBlanks(_levelConfig);
             _setupCamera.SetCamera(_grid.Width, _grid.Height, true);
 
+            // Обучение на уровнях 1–3 (рука показывает ход в первый ход уровня)
+            _tutorial = new Game.Tutorial.LevelTutorial(_levelConfig.LevelNumber, _grid, _gameBoard,
+                _endGame != null ? _endGame.TextStyle : null);
+
             // 4. ЗАПУСК СТЕЙТ-МАШИНЫ
             _stateMachine = new StateMachine(
                 _gameBoard,
@@ -145,7 +152,8 @@ namespace EntryPoint
                 _audioManager,
                 _endGame,
                 _fxPool,
-                _scorePopups);
+                _scorePopups,
+                _tutorial);
 
             // 5. ЗАВЕРШЕНИЕ ЗАГРУЗКИ
             // Прячем экран загрузки только когда всё готово

@@ -8,6 +8,7 @@ using Game.Board;
 using Game.GridSystem;
 using Game.Score;
 using Game.Tiles;
+using Game.Tutorial;
 using GameStateMachine.States;
 using UI;
 
@@ -28,7 +29,8 @@ namespace GameStateMachine
         private EndGamePanelView _endGame;
         private FXPool _fxPool;
 
-        public StateMachine(GameBoard gameBoard, Grid grid, IAnimation animation, MatchFinder matchFinder, TilePool tilePool, GameProgress gameProgress, ScoreCalculator scoreCalculator, AudioManager audioManager, EndGamePanelView endGame, FXPool fxPool, ScorePopups scorePopups)
+        public StateMachine(GameBoard gameBoard, Grid grid, IAnimation animation, MatchFinder matchFinder, TilePool tilePool, GameProgress gameProgress, ScoreCalculator scoreCalculator, AudioManager audioManager, EndGamePanelView endGame, FXPool fxPool, ScorePopups scorePopups,
+            LevelTutorial tutorial = null)
         {
             _gameBoard = gameBoard;
             _grid = grid;
@@ -44,7 +46,7 @@ namespace GameStateMachine
             _states = new List<IState>()
             {
                 new PrepareState(this, _gameBoard),
-                new PlayerTurnState(_grid, this, _animation, _audioManager, _gameBoard),
+                new PlayerTurnState(_grid, this, _animation, _audioManager, _gameBoard, tutorial),
                 new SwapTilesState(_grid, this, _animation, _matchFinder, _gameProgress, _audioManager, turnCombo),
                 new RemoveTilesState(_grid, this, _animation, _matchFinder, _scoreCalculator, _audioManager, _fxPool, _gameBoard, scorePopups, turnCombo),
                 new RefillGridState(_grid, this, _animation, _matchFinder, _tilePool, _gameBoard.transform, _gameProgress, _audioManager, _gameBoard),
