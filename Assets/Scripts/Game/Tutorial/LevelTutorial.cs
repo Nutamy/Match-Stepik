@@ -38,6 +38,13 @@ namespace Game.Tutorial
 
         public static bool IsDone(int level) => PlayerPrefs.GetInt(DoneKeyPrefix + level, 0) == 1;
 
+        /// <summary>Забыть пройденные уроки: подсказки на уровнях 1–3 покажутся снова.</summary>
+        public static void ResetAll()
+        {
+            for (int level = 1; level <= 3; level++) PlayerPrefs.DeleteKey(DoneKeyPrefix + level);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>Первый ход уровня: готовит поле и показывает руку. Возвращает true, если подсказка на экране.</summary>
         public bool TryShow()
         {
