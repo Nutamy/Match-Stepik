@@ -32,10 +32,11 @@ namespace GameStateMachine.States
         private static string PraiseText => Localization.Loc.Get("praise");     
 
         public RemoveTilesState(Grid grid, IStateSwitcher stateSwitcher, IAnimation animation, MatchFinder matchFinder, ScoreCalculator scoreCalculator, AudioManager audioManager, FXPool fxPool, GameBoard gameBoard, ScorePopups scorePopups, TurnCombo turnCombo,
-            GameProgress gameProgress = null, Game.Carpet.CarpetBoard carpet = null)
+            GameProgress gameProgress = null, Game.Carpet.CarpetBoard carpet = null, Game.Chest.ChestBoard chests = null)
         {
             _gameProgress = gameProgress;
             _carpet = carpet;
+            _chests = chests;
             _grid = grid;
             _stateSwitcher = stateSwitcher;
             _animation = animation;
@@ -50,6 +51,9 @@ namespace GameStateMachine.States
 
         // Ковёр под фишками: убранная фишка снимает его со своей клетки
         private readonly Game.Carpet.CarpetBoard _carpet;
+        // Сундуки: совпадение или взрыв в соседней клетке бьёт сундук
+        private readonly Game.Chest.ChestBoard _chests;
+        private List<(Vector2Int Cell, int Left)> _chestHits = new List<(Vector2Int, int)>();
 
         public void Enter() => EnterAsync().Forget(LogError);
 
@@ -79,6 +83,7 @@ namespace GameStateMachine.States
                 _scorePopups.ShowPraise(_gameBoard.transform.TransformPoint(center), PraiseText);
             }
 
+            HitChests();
             CreateRockets();
             await RemoveTiles(_matchFinder.TilesToRemove, _grid);
             _stateSwitcher.SwichState<RefillGridState>();
@@ -430,6 +435,55 @@ namespace GameStateMachine.States
             await _animation.PopOut(tile.gameObject, PopDuration);
         }
 
+        // Сундуки рядом с убранными фишками (и с клетками, где появилась ракета или бомба) получают удар.
+        // Разбитые уходят из сетки сразу, а картинка меняется, когда до сундука дошла волна (ShowChestHits).
+        private void HitChests()
+        {
+            _chestHits.Clear();
+            if (_chests == null || !_chests.HasChests) return;
+            var removed = new List<Vector2Int>(_matchFinder.TilesToRemove.Count + _matchFinder.RocketsToCreate.Count);
+            foreach (var tile in _matchFinder.TilesToRemove) removed.Add(_grid.WorldToGrid(tile.transform.localPosition));
+            foreach (var (tile, _) in _matchFinder.RocketsToCreate) removed.Add(_grid.WorldToGrid(tile.transform.localPosition));
+            _chestHits = _chests.Hit(removed);
+        }
+
+        private static readonly Vector2Int[] Sides = { Vector2Int.left, Vector2Int.right, Vector2Int.down, Vector2Int.up };
+
+        // Удар по сундуку виден, когда исчезла первая соседняя фишка
+        private void ShowChestHits(List<UniTask> animations, Dictionary<Vector2Int, float> removedAt)
+        {
+            foreach (var (cell, left) in _chestHits)
+            {
+                float delay = float.MaxValue;
+                foreach (var side in Sides)
+                    if (removedAt.TryGetValue(cell + side, out float d)) delay = Mathf.Min(delay, d);
+                if (delay == float.MaxValue) delay = 0f;
+                animations.Add(ChestHitAfter(cell, left, delay));
+            }
+            _chestHits.Clear();
+        }
+
+        private async UniTask ChestHitAfter(Vector2Int cell, int left, float delay)
+        {
+            if (delay > 0f)
+            {
+                bool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: _gameBoard.destroyCancellationToken)
+                    .SuppressCancellationThrow();
+                if (cancelled) return;
+            }
+            bool broken = _chests.ShowHit(cell, left, out var world);
+            _fxPool.PlayFX(CellWorld(cell), _gameBoard.transform, UI.ChestSprite.ChipColor,
+                broken ? TileFXStyle.FourScale : TileFXStyle.TileScale);
+            Data.Haptics.Vibrate(broken ? Data.Haptics.Medium : Data.Haptics.Light);
+            if (!broken) return;
+            _audioManager.PlayRemove();
+            int goal = _gameProgress != null ? _gameProgress.RegisterRemoved(_chests) : -1;
+            if (goal < 0) return;
+            var target = _gameProgress.CollectTarget?.Invoke(goal);
+            if (target.HasValue)
+                CollectFly.Play(_gameBoard.transform, _chests.Icon, world, target.Value, _chests.PieceScale);
+        }
+
         private void ClearCarpet(Vector2Int cell)
         {
             if (_carpet == null || !_carpet.TryClear(cell, out var world)) return;
@@ -500,13 +554,22 @@ namespace GameStateMachine.States
             var delays = LaunchRockets();
 
             var animations = new List<UniTask>(tilesToRemove.Count);
+            var removedAt = new Dictionary<Vector2Int, float>(tilesToRemove.Count);
             foreach (var tile in tilesToRemove)
             {
                 var position = grid.WorldToGrid(tile.transform.localPosition);
                 grid.SetValue(position.x, position.y, null);
                 delays.TryGetValue(tile, out float delay);
+                removedAt[position] = delay;
                 animations.Add(PopOutAfter(tile, delay, position));
             }
+            // Клетка, где появилась ракета или бомба, тоже «собрана» сразу
+            foreach (var (tile, _) in _matchFinder.RocketsToCreate)
+            {
+                var cell = grid.WorldToGrid(tile.transform.localPosition);
+                if (!removedAt.ContainsKey(cell)) removedAt[cell] = 0f;
+            }
+            ShowChestHits(animations, removedAt);
 
             await UniTask.WhenAll(animations);
             _cts.Cancel();

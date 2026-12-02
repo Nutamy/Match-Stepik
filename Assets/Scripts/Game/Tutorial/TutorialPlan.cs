@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Game.MatchTiles;
 using UnityEngine;
@@ -18,7 +18,9 @@ namespace Game.Tutorial
         // Первый уровень «собери N фишек»: только текст
         Collect,
         // Первый уровень с ковром: только текст
-        Carpet
+        Carpet,
+        // Первый уровень с сундуками: только текст
+        Chest
     }
 
     /// <summary>
@@ -30,7 +32,10 @@ namespace Game.Tutorial
         public static TutorialStep For(int level) => For(level, false, false);
 
         /// <summary>Уровни 1–3 учат ходам; на первом уровне с ковром или «собери» — подсказка о цели.</summary>
-        public static TutorialStep For(int level, bool isCollect, bool hasCarpet)
+        public static TutorialStep For(int level, bool isCollect, bool hasCarpet) => For(level, isCollect, hasCarpet, false);
+
+        /// <summary>То же с сундуками: о них подсказка важнее всего — без неё непонятно, как их ломать.</summary>
+        public static TutorialStep For(int level, bool isCollect, bool hasCarpet, bool hasChests)
         {
             switch (level)
             {
@@ -38,13 +43,14 @@ namespace Game.Tutorial
                 case 2: return TutorialStep.Rocket;
                 case 3: return TutorialStep.Combo;
             }
+            if (hasChests) return TutorialStep.Chest;
             if (hasCarpet) return TutorialStep.Carpet;
             if (isCollect) return TutorialStep.Collect;
             return TutorialStep.None;
         }
 
         /// <summary>Подсказка только текстом, без руки на поле.</summary>
-        public static bool IsTextOnly(TutorialStep step) => step == TutorialStep.Collect || step == TutorialStep.Carpet;
+        public static bool IsTextOnly(TutorialStep step) => step == TutorialStep.Collect || step == TutorialStep.Carpet || step == TutorialStep.Chest;
 
         /// <summary>Ключ PlayerPrefs «урок пройден»: уроки ходов — по уровню, подсказки о цели — один раз на игру.</summary>
         public static string DoneKey(TutorialStep step, int level) =>
@@ -60,6 +66,7 @@ namespace Game.Tutorial
                 case TutorialStep.Combo: return "tutorial.combo";
                 case TutorialStep.Collect: return "tutorial.collect";
                 case TutorialStep.Carpet: return "tutorial.carpet";
+                case TutorialStep.Chest: return "tutorial.chest";
                 default: return null;
             }
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -133,9 +133,15 @@ public static class LevelSimulator
                 carpetCount++;
             }
         board.SetCarpet(carpet);
-        bool hasTargets = goals.Length > 0 || carpetCount > 0;
+        // Сундуки: стоят вместо фишек, ломаются от совпадений рядом
+        var chests = level.Chests
+            .Where(c => c.XPosition < level.Width && c.YPosition < level.Height && !blanks[c.XPosition, c.YPosition])
+            .Select(c => (new Vector2Int(c.XPosition, c.YPosition), c.Strength)).ToList();
+        board.SetChests(chests);
+        int chestCount = board.ChestsTotal;
+        bool hasTargets = goals.Length > 0 || carpetCount > 0 || chestCount > 0;
         bool Reached(int s) => hasTargets
-            ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) && board.CarpetLeft == 0
+            ? board.GoalsDone(goals.Select(g => g.Count).ToArray()) && board.CarpetLeft == 0 && board.ChestsLeft == 0
             : s >= level.GoalScore;
         var fullCollected = new int[runs];
         int wins = 0;
@@ -156,7 +162,8 @@ public static class LevelSimulator
             }
 
             fullScores[run] = score;
-            fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0) : carpetCount - board.CarpetLeft;
+            fullCollected[run] = goals.Length > 0 ? board.CollectedOf(0)
+                : carpetCount > 0 ? carpetCount - board.CarpetLeft : chestCount - board.ChestsLeft;
             if (wonAt > 0)
             {
                 wins++;
@@ -187,7 +194,8 @@ public static class LevelSimulator
             Moves = level.Moves, Goal = level.GoalScore, Blanks = blankCount,
             GoalText = hasTargets
                 ? string.Join(" + ", goals.Select(g => $"собрать {g.Count} фишки #{g.TileIndex}")
-                    .Concat(carpetCount > 0 ? new[] { $"ковёр {carpetCount}" } : new string[0]))
+                    .Concat(carpetCount > 0 ? new[] { $"ковёр {carpetCount}" } : new string[0])
+                    .Concat(chestCount > 0 ? new[] { $"сундуки {chestCount}" } : new string[0]))
                 : level.GoalScore.ToString(),
             FullCollected = fullCollected,
             WinRate = (float)wins / runs,
@@ -242,6 +250,19 @@ public static class LevelSimulator
             foreach (bool b in carpet) if (b) CarpetLeft++;
         }
 
+        private List<(Vector2Int, int)> _chestStart = new List<(Vector2Int, int)>();
+        private Game.Chest.ChestLayer _chests;
+        public int ChestsTotal => _chests != null ? _chests.Total : 0;
+        public int ChestsLeft => _chests != null ? _chests.Remaining : 0;
+
+        public void SetChests(List<(Vector2Int, int)> chests)
+        {
+            _chestStart = chests;
+            _chests = new Game.Chest.ChestLayer(chests, _w, _h, (x, y) => !_blank[x, y]);
+        }
+
+        private bool IsChest(int x, int y) => _chests != null && _chests.Has(x, y);
+
         public bool GoalsDone(int[] counts)
         {
             for (int i = 0; i < _goalColors.Length; i++)
@@ -251,7 +272,7 @@ public static class LevelSimulator
 
         private object Key(int x, int y)
         {
-            if (!In(x, y) || _blank[x, y]) return null;
+            if (!In(x, y) || _blank[x, y] || IsChest(x, y)) return null;
             if (_special[x, y] != TileSpecial.None) return _id[x, y];
             return _color[x, y];
         }
@@ -259,7 +280,7 @@ public static class LevelSimulator
         private TileSpecial Special(int x, int y) => In(x, y) ? _special[x, y] : TileSpecial.None;
         private bool Clearable(int x, int y) => Key(x, y) != null;
         private object Color(int x, int y) =>
-            In(x, y) && !_blank[x, y] && _special[x, y] == TileSpecial.None ? (object)_color[x, y] : null;
+            In(x, y) && !_blank[x, y] && !IsChest(x, y) && _special[x, y] == TileSpecial.None ? (object)_color[x, y] : null;
 
         public void Fill()
         {
@@ -274,11 +295,12 @@ public static class LevelSimulator
                 }
                 Array.Clear(_collected, 0, _collected.Length);
                 if (_carpetStart != null) SetCarpet(_carpetStart);
+                SetChests(_chestStart);
 
                 for (int x = 0; x < _w; x++)
                 for (int y = 0; y < _h; y++)
                 {
-                    if (_blank[x, y]) continue;
+                    if (_blank[x, y] || IsChest(x, y)) continue;
                     int c = _random.Next(_colors);
                     for (int i = 0; i < 50 && MoveFinder.CreatesLineWithPlaced(Key, _w, _h, x, y, c); i++) c = _random.Next(_colors);
                     _color[x, y] = c;
@@ -389,6 +411,8 @@ public static class LevelSimulator
                 foreach (var g in groups) points += ScoreCalculator.PointsFor(g.Direction);
                 foreach (var b in result.Blasts) points += ScoreCalculator.RocketPointsFor(b.Cleared.Count);
 
+                // Как в игре: сундуки рядом с убранными фишками и с клетками появления особых фишек получают удар
+                _chests?.Hit(result.Remove.Concat(result.Spawns.Select(sp => sp.Cell)).ToList());
                 foreach (var c in result.Remove)
                 {
                     if (_carpet != null && _carpet[c.x, c.y])
@@ -426,7 +450,7 @@ public static class LevelSimulator
             for (int x = 0; x < _w; x++)
             for (int y = 0; y < _h; y++)
             {
-                if (_blank[x, y] || Key(x, y) != null) continue;
+                if (_blank[x, y] || IsChest(x, y) || Key(x, y) != null) continue;
                 int source = -1;
                 for (int i = y + 1; i < _h; i++)
                 {

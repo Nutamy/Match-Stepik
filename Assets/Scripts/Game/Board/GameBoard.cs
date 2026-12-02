@@ -187,8 +187,11 @@ namespace Game.Board
                         _grid.SetValue(x,y,blankTile);
                     }
                     
-                    else 
+                    else
                     {
+                        // Сундук уже стоит в клетке (ChestBoard ставит его до создания поля)
+                        var placed = _grid.GetValue(x, y);
+                        if (placed != null && !placed.IsInteractable) continue;
                         var tile = _tilePool.GetTile(_grid.GridToWorld(x, y), transform);
                         // Сразу подбираем тип без тройки с соседями слева и снизу:
                         // стартовое поле никогда не содержит готовых совпадений

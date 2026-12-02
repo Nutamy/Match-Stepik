@@ -63,9 +63,51 @@ MonoBehaviour:
     yPosition: 7
   _width: 9
   _height: 9
-  _goalScore: 1850
-  _moves: 32
+  _goalScore: 0
+  _moves: 21
   _tileSets: 6
   _levelNumber: 14
-  _twoStarScore: 2250
-  _threeStarScore: 2600
+  _collectGoals: []
+  _carpetCells: []
+  _chests:
+  - xPosition: 3
+    yPosition: 4
+    strength: 2
+  - xPosition: 4
+    yPosition: 4
+    strength: 2
+  - xPosition: 5
+    yPosition: 4
+    strength: 2
+  - xPosition: 4
+    yPosition: 3
+    strength: 2
+  - xPosition: 4
+    yPosition: 5
+    strength: 2
+  - xPosition: 3
+    yPosition: 1
+    strength: 1
+  - xPosition: 5
+    yPosition: 1
+    strength: 1
+  - xPosition: 3
+    yPosition: 7
+    strength: 1
+  - xPosition: 5
+    yPosition: 7
+    strength: 1
+  - xPosition: 1
+    yPosition: 1
+    strength: 1
+  - xPosition: 7
+    yPosition: 1
+    strength: 1
+  - xPosition: 1
+    yPosition: 7
+    strength: 1
+  - xPosition: 7
+    yPosition: 7
+    strength: 1
+  _twoStarScore: 1200
+  _threeStarScore: 1750

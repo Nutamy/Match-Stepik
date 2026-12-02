@@ -24,6 +24,9 @@ namespace Levels
         [Header("Ковёр: клетки под фишками; цель — убрать фишки со всех (пусто — без ковра)")]
         [SerializeField] private List<BlankTile> _carpetCells = new List<BlankTile>();
 
+        [Header("Сундуки: стоят вместо фишек, ломаются от совпадений рядом; цель — разбить все (пусто — без сундуков)")]
+        [SerializeField] private List<ChestCell> _chests = new List<ChestCell>();
+
         [Header("Stars (0 — посчитать от цели: ×1,3 и ×1,5)")]
         [SerializeField] private int _twoStarScore;
         [SerializeField] private int _threeStarScore;
@@ -38,6 +41,7 @@ namespace Levels
         public IReadOnlyList<CollectGoal> CollectGoals => _collectGoals ?? (_collectGoals = new List<CollectGoal>());
         public bool IsCollectLevel => CollectGoals.Count > 0;
         public IReadOnlyList<BlankTile> CarpetCells => _carpetCells ?? (_carpetCells = new List<BlankTile>());
+        public IReadOnlyList<ChestCell> Chests => _chests ?? (_chests = new List<ChestCell>());
         public int TwoStarScore => Game.Score.StarRating.TwoStarScore(_goalScore, _twoStarScore);
         public int ThreeStarScore => Game.Score.StarRating.ThreeStarScore(_goalScore, _threeStarScore);
     }

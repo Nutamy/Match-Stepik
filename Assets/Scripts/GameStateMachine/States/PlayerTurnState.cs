@@ -258,7 +258,9 @@ namespace GameStateMachine.States
 
         private bool IsBlankPosition(Vector2Int gridPos)
         {
-            return _grid.GetValue(gridPos.x, gridPos.y).TileConfig.TileKind == TileKind.Blank;
+            // Пустая клетка уровня или сундук: их не выбирают и не двигают
+            var tile = _grid.GetValue(gridPos.x, gridPos.y);
+            return tile == null || !tile.IsInteractable;
         }
 
         private bool IsValidPosition(Vector2Int gridPos)

@@ -1,4 +1,4 @@
-using Game.Board;
+﻿using Game.Board;
 using Game.MatchTiles;
 using Game.Tiles;
 using TMPro;
@@ -26,10 +26,11 @@ namespace Game.Tutorial
         private TutorialView _view;
         private bool _tried;
 
-        public LevelTutorial(int level, Grid grid, GameBoard board, TMP_Text style, bool isCollect = false, bool hasCarpet = false)
+        public LevelTutorial(int level, Grid grid, GameBoard board, TMP_Text style, bool isCollect = false, bool hasCarpet = false,
+            bool hasChests = false)
         {
             _level = level;
-            _step = TutorialPlan.For(level, isCollect, hasCarpet);
+            _step = TutorialPlan.For(level, isCollect, hasCarpet, hasChests);
             _grid = grid;
             _board = board;
             _style = style;
@@ -47,6 +48,7 @@ namespace Game.Tutorial
             for (int level = 1; level <= 3; level++) PlayerPrefs.DeleteKey(DoneKeyPrefix + level);
             PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Collect, 0));
             PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Carpet, 0));
+            PlayerPrefs.DeleteKey(TutorialPlan.DoneKey(TutorialStep.Chest, 0));
             PlayerPrefs.Save();
         }
 

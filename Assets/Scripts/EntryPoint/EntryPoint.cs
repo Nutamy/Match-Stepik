@@ -31,6 +31,7 @@ namespace EntryPoint
         private StateMachine _stateMachine;
         private Game.Tutorial.LevelTutorial _tutorial;
         private Game.Carpet.CarpetBoard _carpet;
+        private Game.Chest.ChestBoard _chests;
         private readonly Grid _grid;
         private readonly IAnimation _animation;
         private readonly MatchFinder _matchFinder;
@@ -151,6 +152,12 @@ namespace EntryPoint
                 // Пустые клетки раскладки ковра не получают (BlankTileSetup ещё не заполнен)
                 (x, y) => !System.Linq.Enumerable.Any(_levelConfig.BlankTilesLayout, b => b.XPosition == x && b.YPosition == y));
             if (_carpet != null && _carpet.HasCarpet) collectGoals.Add((_carpet, _carpet.Total));
+            // Сундуки: стоят в сетке вместо фишек с самого начала; разбить все — цель уровня
+            var chestCells = new System.Collections.Generic.List<(Vector2Int, int)>();
+            foreach (var c in _levelConfig.Chests) chestCells.Add((new Vector2Int(c.XPosition, c.YPosition), c.Strength));
+            _chests = chestCells.Count == 0 ? null : new Game.Chest.ChestBoard(_gameBoard.transform, _grid, chestCells,
+                (x, y) => !System.Linq.Enumerable.Any(_levelConfig.BlankTilesLayout, b => b.XPosition == x && b.YPosition == y));
+            if (_chests != null && _chests.HasChests) collectGoals.Add((_chests, _chests.Total));
             _gameProgress.SetCollectGoals(collectGoals);
             _gameProgress.LoadLevelConfig(_levelConfig.GoalScore, _levelConfig.Moves);
 
@@ -159,7 +166,8 @@ namespace EntryPoint
 
             // Обучение на уровнях 1–3 (рука показывает ход в первый ход уровня)
             _tutorial = new Game.Tutorial.LevelTutorial(_levelConfig.LevelNumber, _grid, _gameBoard,
-                _endGame != null ? _endGame.TextStyle : null, _levelConfig.IsCollectLevel, _carpet != null && _carpet.HasCarpet);
+                _endGame != null ? _endGame.TextStyle : null, _levelConfig.IsCollectLevel, _carpet != null && _carpet.HasCarpet,
+                _chests != null && _chests.HasChests);
 
             // 4. ЗАПУСК СТЕЙТ-МАШИНЫ
             _stateMachine = new StateMachine(
@@ -175,7 +183,8 @@ namespace EntryPoint
                 _fxPool,
                 _scorePopups,
                 _tutorial,
-                _carpet);
+                _carpet,
+                _chests);
 
             // 5. ЗАВЕРШЕНИЕ ЗАГРУЗКИ
             // Прячем экран загрузки только когда всё готово

@@ -6,7 +6,9 @@ namespace Game.Tiles
     {
         Normal,
         Blank,
-        Jelly
+        Jelly,
+        // Сундук-препятствие: стоит в клетке вместо фишки, его не двигают, ломается от совпадений рядом
+        Chest
     }
     [CreateAssetMenu(fileName = "TileConfig", menuName = "Configs/TileConfig")]
     public class TileConfig : ScriptableObject
@@ -21,5 +23,17 @@ namespace Game.Tiles
         public Color FxColor => _fxColor;
         public TileKind TileKind => _tileKind;
         public bool IsInteractable => _isInteractable;
+
+        /// <summary>Конфиг, созданный кодом (для сундука: картинка рисуется в игре, ассета нет).</summary>
+        public static TileConfig CreateRuntime(Sprite sprite, TileKind kind, bool isInteractable, Color fxColor)
+        {
+            var config = CreateInstance<TileConfig>();
+            config._sprite = sprite;
+            config._tileKind = kind;
+            config._isInteractable = isInteractable;
+            config._fxColor = fxColor;
+            config.hideFlags = HideFlags.DontSave;
+            return config;
+        }
     }
 }
