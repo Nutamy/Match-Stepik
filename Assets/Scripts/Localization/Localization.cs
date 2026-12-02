@@ -102,6 +102,9 @@ namespace Localization
             ["quit.stay"] = new[] { "Stay", "Остаться", "Қалу" },
             ["quit.quit"] = new[] { "Quit", "Выйти", "Шығу" },
 
+            // Табличка над последним уровнем на карте
+            ["map.soon"] = new[] { "More levels\ncoming soon!", "Новые уровни\nскоро!", "Жаңа деңгейлер\nжақында!" },
+
             ["settings.title"] = new[] { "Settings", "Настройки", "Баптаулар" },
             ["settings.music"] = new[] { "Music", "Музыка", "Музыка" },
             ["settings.sounds"] = new[] { "Sounds", "Звуки", "Дыбыстар" },

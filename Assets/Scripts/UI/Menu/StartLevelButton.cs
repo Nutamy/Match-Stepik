@@ -47,6 +47,10 @@ namespace UI.Menu
 
             // Кнопка активна, если номер уровня меньше или равен прогрессу игрока
             _levelButton.interactable = _myLevelConfig.LevelNumber <= currentProgressLevel;
+            // Закрытый уровень на карте — плотная серая табличка: полупрозрачная просвечивала бы фоном
+            var colors = _levelButton.colors;
+            colors.disabledColor = new Color(0.62f, 0.62f, 0.66f, 1f);
+            _levelButton.colors = colors;
 
             // Под пройденным уровнем — его лучший результат звёздами
             int stars = Data.LevelStars.Get(_myLevelConfig.LevelNumber);
