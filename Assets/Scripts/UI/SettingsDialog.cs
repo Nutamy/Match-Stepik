@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace UI
 {
     /// <summary>
-    /// Окно настроек: громкость музыки, громкость звуков, язык. Открывается из меню и из паузы.
+    /// Окно настроек: громкость музыки, громкость звуков, вибрация, язык. Открывается из меню и из паузы.
     /// Всё сохраняется сразу; «Готово» записывает настройки на диск и закрывает окно.
     /// </summary>
     public class SettingsDialog
@@ -28,6 +28,7 @@ namespace UI
         private readonly GameObject _root;
         private readonly Dictionary<Language, Button> _languageButtons = new Dictionary<Language, Button>();
         private Action _onClosed;
+        private Button _vibrationButton;
 
         public bool IsOpen => _root != null && _root.activeSelf;
 
@@ -44,26 +45,41 @@ namespace UI
             var title = OverlayDialog.CreateText(area, "Title", style, "settings.title", OverlayDialog.TitleFontSize, new Vector2(900f, 200f));
             title.rectTransform.anchoredPosition = new Vector2(0f, 620f);
 
-            AddLabel(area, style, "settings.music", 440f);
-            AddSlider(area, 350f, VolumeSettings.Music, v => VolumeSettings.Music = v);
-            AddLabel(area, style, "settings.sounds", 210f);
-            AddSlider(area, 120f, VolumeSettings.Sound, v => VolumeSettings.Sound = v);
+            AddLabel(area, style, "settings.music", 460f);
+            AddSlider(area, 380f, VolumeSettings.Music, v => VolumeSettings.Music = v);
+            AddLabel(area, style, "settings.sounds", 260f);
+            AddSlider(area, 180f, VolumeSettings.Sound, v => VolumeSettings.Sound = v);
 
-            AddLabel(area, style, "settings.language", -20f);
+            // Вибрация: надпись слева, кнопка «Вкл/Выкл» справа
+            var vibrationLabel = OverlayDialog.CreateText(area, "settings.vibration", style, "settings.vibration",
+                LabelFontSize, new Vector2(440f, 110f));
+            vibrationLabel.rectTransform.anchoredPosition = new Vector2(-170f, 40f);
+            dialog._vibrationButton = OverlayDialog.CreateButton(area, "settings.on", style, buttonSprite,
+                LanguageButtonSize, OverlayDialog.WoodLabelArea, 56f);
+            ((RectTransform)dialog._vibrationButton.transform).anchoredPosition = new Vector2(250f, 40f);
+            dialog._vibrationButton.onClick.AddListener(() =>
+            {
+                Haptics.Enabled = !Haptics.Enabled;
+                dialog.ShowVibration();
+                Haptics.Vibrate(Haptics.Medium);
+            });
+            dialog.ShowVibration();
+
+            AddLabel(area, style, "settings.language", -100f);
             var languages = (Language[])Enum.GetValues(typeof(Language));
             for (int i = 0; i < languages.Length; i++)
             {
                 var language = languages[i];
                 var button = OverlayDialog.CreateButton(area, Loc.NativeName(language), style, buttonSprite,
                     LanguageButtonSize, OverlayDialog.WoodLabelArea, 56f);
-                ((RectTransform)button.transform).anchoredPosition = new Vector2((i - (languages.Length - 1) / 2f) * 340f, -150f);
+                ((RectTransform)button.transform).anchoredPosition = new Vector2((i - (languages.Length - 1) / 2f) * 340f, -230f);
                 button.onClick.AddListener(() => Loc.SetLanguage(language));
                 dialog._languageButtons[language] = button;
             }
 
             var done = OverlayDialog.CreateButton(area, "settings.done", style, buttonSprite,
                 OverlayDialog.WoodButtonSize, OverlayDialog.WoodLabelArea, OverlayDialog.ButtonFontSize);
-            ((RectTransform)done.transform).anchoredPosition = new Vector2(0f, -420f);
+            ((RectTransform)done.transform).anchoredPosition = new Vector2(0f, -470f);
             done.onClick.AddListener(dialog.Close);
 
             Loc.Changed += dialog.HighlightLanguage;
@@ -77,6 +93,7 @@ namespace UI
         {
             _onClosed = onClosed;
             HighlightLanguage();
+            ShowVibration();
             _root.SetActive(true);
         }
 
@@ -88,6 +105,15 @@ namespace UI
             var callback = _onClosed;
             _onClosed = null;
             callback?.Invoke();
+        }
+
+        private void ShowVibration()
+        {
+            if (_vibrationButton == null) return;
+            bool on = Haptics.Enabled;
+            var label = _vibrationButton.GetComponentInChildren<LocalizedText>(true);
+            if (label != null) label.Key = on ? "settings.on" : "settings.off";
+            _vibrationButton.image.color = on ? Color.white : Unselected;
         }
 
         // Выбранный язык — кнопка в полном цвете, остальные приглушены

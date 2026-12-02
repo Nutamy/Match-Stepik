@@ -1,6 +1,7 @@
 ﻿using Animations;
 using Audio;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using Game.Board;
 using Game.MatchTiles;
 using Game.Score;
@@ -103,6 +104,7 @@ namespace GameStateMachine.States
         // 4, 5 в ряд и пересечение: одна фишка группы остаётся на месте и становится ракетой или бомбой
         private void CreateRockets()
         {
+            if (_matchFinder.RocketsToCreate.Count > 0) Data.Haptics.Vibrate(Data.Haptics.Light);
             foreach (var (tile, special) in _matchFinder.RocketsToCreate)
             {
                 tile.SetMatched(false);
@@ -167,6 +169,7 @@ namespace GameStateMachine.States
                     {
                         _fxPool.PlayFX(CellWorld(blastOrigin), _gameBoard.transform, BombColor, TileFXStyle.BombScale);
                         _audioManager.PlayBomb();
+                        Impact(TileFXStyle.ShakeSmall, Data.Haptics.Medium);
                     }).Forget();
                 }
                 else
@@ -189,6 +192,18 @@ namespace GameStateMachine.States
                 ScoreBlastAfter(finish, blast.Origin, blast.Cleared.Count);
             }
             return delays;
+        }
+
+        // Большой взрыв: камера вздрагивает, телефон коротко вибрирует.
+        // Тряска не копится: новая сначала завершает прежнюю, и камера возвращается на место.
+        private static void Impact(float shake, long vibration)
+        {
+            Data.Haptics.Vibrate(vibration);
+            var camera = Camera.main;
+            if (camera == null) return;
+            camera.transform.DOComplete();
+            camera.transform.DOShakePosition(TileFXStyle.ShakeDuration, shake, 18, 90f, false, true)
+                .SetLink(camera.gameObject);
         }
 
         // Очки за ракету или бомбу: начисляются и всплывают над её клеткой, когда исчезла последняя задетая ею фишка
@@ -222,6 +237,7 @@ namespace GameStateMachine.States
                     _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, RocketColor, TileFXStyle.CrossScale);
                 }
                 _audioManager.PlayRocket();
+                Impact(withBomb ? TileFXStyle.ShakeBig : TileFXStyle.ShakeSmall, withBomb ? Data.Haptics.Strong : Data.Haptics.Medium);
                 for (int d = -radius; d <= radius; d++)
                 {
                     int row = origin.y + d;
@@ -278,6 +294,7 @@ namespace GameStateMachine.States
                 {
                     _fxPool.PlayFX(CellWorld(origin), _gameBoard.transform, ColorBombColor, TileFXStyle.ClearBoardScale);
                 }
+                Impact(TileFXStyle.ShakeBig, Data.Haptics.Strong);
             }).Forget();
 
             float finish = launch;

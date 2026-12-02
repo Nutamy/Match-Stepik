@@ -33,6 +33,10 @@ namespace UI
         public const float ClearBoardLead = 0.45f;
         public const float ClearBoardScale = 4f;
         public const float ClearBoardRingStep = 0.05f;
+        // Тряска камеры на взрывах (в единицах мира, клетка = 1): бомба и две ракеты — слабая, большие комбо — сильнее
+        public const float ShakeDuration = 0.12f;
+        public const float ShakeSmall = 0.06f;
+        public const float ShakeBig = 0.12f;
 
         /// <summary>Нужен ли группе большой взрыв.</summary>
         public static bool IsBig(MatchDirection direction) => BigScale(direction) > TileScale;
