@@ -16,6 +16,7 @@ namespace GameStateMachine.States
         public void Enter()
         {
             _endGame.ShowEndGamePanel(true);
+            Data.Haptics.Vibrate(Data.Haptics.Strong);
             Debug.Log("Win");
         }
 

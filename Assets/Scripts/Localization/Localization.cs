@@ -106,6 +106,9 @@ namespace Localization
             ["settings.music"] = new[] { "Music", "Музыка", "Музыка" },
             ["settings.sounds"] = new[] { "Sounds", "Звуки", "Дыбыстар" },
             ["settings.language"] = new[] { "Language", "Язык", "Тіл" },
+            ["settings.vibration"] = new[] { "Vibration", "Вибрация", "Діріл" },
+            ["settings.on"] = new[] { "On", "Вкл", "Қосулы" },
+            ["settings.off"] = new[] { "Off", "Выкл", "Өшірулі" },
             ["settings.done"] = new[] { "Done", "Готово", "Дайын" },
         };
 

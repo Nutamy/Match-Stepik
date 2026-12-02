@@ -515,5 +515,108 @@ namespace Tests.Editor
 
             Assert.That(r.Blasts.Select(b => b.Special), Has.No.Member(TileSpecial.BombRocket));
         }
+
+        // Поле 7×7 без готовых совпадений; пара особых фишек в (3,3) и (4,3)
+        private static string[] PairBoard(char a, char b)
+        {
+            var board = (string[])ComboBoard.Clone();
+            // Строка y = 3 — четвёртая сверху
+            var row = board[3].ToCharArray();
+            row[3] = a;
+            row[4] = b;
+            board[3] = new string(row);
+            return board;
+        }
+
+        [Test]
+        public void TwoRocketsSwapped_ClearRowAndColumnThroughMoveCell()
+        {
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var r = new Board(PairBoard('H', 'H')).Resolve(moved, moved);
+
+            for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 7; y++)
+                Assert.AreEqual(x == 4 || y == 3, r.Remove.Contains(C(x, y)), $"клетка ({x},{y})");
+
+            // Один общий взрыв из клетки хода, ракеты отдельно не срабатывают
+            Assert.AreEqual(1, r.Blasts.Count);
+            Assert.AreEqual(TileSpecial.RocketCross, r.Blasts[0].Special);
+            Assert.AreEqual(C(4, 3), r.Blasts[0].Origin);
+            Assert.That(r.Blasts[0].Cleared, Has.Member(C(3, 3)));
+            Assert.IsEmpty(r.Converted);
+        }
+
+        [Test]
+        public void TwoVerticalRockets_SameCross()
+        {
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var r = new Board(PairBoard('V', 'H')).Resolve(moved, moved);
+
+            Assert.AreEqual(TileSpecial.RocketCross, r.Blasts[0].Special);
+            // Строка 7 + столбец 7 − центр
+            Assert.AreEqual(13, r.Remove.Count);
+        }
+
+        [Test]
+        public void TwoBombsSwapped_ClearFiveByFive()
+        {
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var r = new Board(PairBoard('B', 'B')).Resolve(moved, moved);
+
+            for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 7; y++)
+            {
+                bool inSquare = Mathf.Abs(x - 4) <= 2 && Mathf.Abs(y - 3) <= 2;
+                Assert.AreEqual(inSquare, r.Remove.Contains(C(x, y)), $"клетка ({x},{y})");
+            }
+            Assert.AreEqual(1, r.Blasts.Count);
+            Assert.AreEqual(TileSpecial.BigBomb, r.Blasts[0].Special);
+        }
+
+        [Test]
+        public void TwoBombsAtEdge_StayOnBoard()
+        {
+            var moved = new[] { C(1, 0), C(0, 0) };
+            var r = new Board(
+                "bcdb",
+                "cdbc",
+                "dbcd",
+                "BBbc").Resolve(moved, moved);
+
+            // От (0,0) радиус 2: столбцы 0–2, строки 0–2
+            Assert.AreEqual(9, r.Remove.Count);
+            Assert.That(r.Remove, Has.No.Member(C(3, 0)));
+        }
+
+        [Test]
+        public void TwoColorBombsSwapped_ClearWholeBoard()
+        {
+            var moved = new[] { C(3, 3), C(4, 3) };
+            var board = PairBoard('C', 'C');
+            board[0] = "bcdbH#b"; // ракета и пустая клетка в верхней строке
+            var r = new Board(board).Resolve(moved, moved);
+
+            for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 7; y++)
+                Assert.AreEqual(!(x == 5 && y == 6), r.Remove.Contains(C(x, y)), $"клетка ({x},{y})");
+
+            Assert.AreEqual(TileSpecial.ClearBoard, r.Blasts[0].Special);
+            Assert.AreEqual(C(4, 3), r.Blasts[0].Origin);
+            // Задетая ракета срабатывает, но всё уже убрано — её взрыв пустой
+            Assert.AreEqual(2, r.Blasts.Count);
+            Assert.IsEmpty(r.Blasts[1].Cleared);
+        }
+
+        [Test]
+        public void PairCombo_Table()
+        {
+            Assert.AreEqual(TileSpecial.BombRocket, SpecialTiles.PairCombo(TileSpecial.Bomb, TileSpecial.RocketVertical));
+            Assert.AreEqual(TileSpecial.RocketCross, SpecialTiles.PairCombo(TileSpecial.RocketVertical, TileSpecial.RocketVertical));
+            Assert.AreEqual(TileSpecial.BigBomb, SpecialTiles.PairCombo(TileSpecial.Bomb, TileSpecial.Bomb));
+            Assert.AreEqual(TileSpecial.ClearBoard, SpecialTiles.PairCombo(TileSpecial.ColorBomb, TileSpecial.ColorBomb));
+            // Цветная с ракетой или бомбой — отдельное комбо с превращением фишек
+            Assert.AreEqual(TileSpecial.None, SpecialTiles.PairCombo(TileSpecial.ColorBomb, TileSpecial.Bomb));
+            Assert.AreEqual(TileSpecial.None, SpecialTiles.PairCombo(TileSpecial.Bomb, TileSpecial.None));
+        }
     }
 }
