@@ -32,6 +32,8 @@ namespace UI
         private static readonly Vector2 ToggleSize = new Vector2(300f, 100f);
         private static readonly Vector2 LanguageSize = new Vector2(255f, 128f);
         private const float LanguageSpacing = 305f;
+        // Отступы области нажатия «Готово» от краёв картинки 600×400: слева, снизу, справа, сверху
+        private static readonly Vector4 DoneRaycastPadding = new Vector4(50f, 65f, 50f, 65f);
 
         // Цвета макета
         private static readonly Color Cream = new Color(1f, 0.9f, 0.72f, 1f);
@@ -115,6 +117,9 @@ namespace UI
                 OverlayDialog.WoodButtonSize, OverlayDialog.WoodLabelArea, OverlayDialog.ButtonFontSize);
             ((RectTransform)done.transform).anchoredPosition = new Vector2(0f, top - 1195f);
             done.onClick.AddListener(dialog.Close);
+            // У деревянной кнопки широкие прозрачные поля: без отступа её верх перехватывал
+            // нажатия по нижней части плашек языков. Нажимается только видимое дерево
+            done.image.raycastPadding = DoneRaycastPadding;
 
             Loc.Changed += dialog.HighlightLanguage;
             canvas.gameObject.AddComponent<UnsubscribeOnDestroy>().Action = () => Loc.Changed -= dialog.HighlightLanguage;
