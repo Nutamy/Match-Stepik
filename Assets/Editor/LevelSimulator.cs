@@ -405,6 +405,12 @@ public static class LevelSimulator
                 }
                 foreach (var s in result.Spawns)
                 {
+                    // Как в игре: клетка появления ракеты или бомбы тоже снимает ковёр
+                    if (_carpet != null && _carpet[s.Cell.x, s.Cell.y])
+                    {
+                        _carpet[s.Cell.x, s.Cell.y] = false;
+                        CarpetLeft--;
+                    }
                     _special[s.Cell.x, s.Cell.y] = s.Special;
                     _id[s.Cell.x, s.Cell.y] = new object();
                 }

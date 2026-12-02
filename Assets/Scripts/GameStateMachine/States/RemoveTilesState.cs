@@ -116,6 +116,8 @@ namespace GameStateMachine.States
                 tile.SetMatched(false);
                 tile.SetSpecial(special);
                 _animation.DoPunchAnimate(tile.gameObject, Vector3.one * RocketPunch, 0.35f);
+                // Фишка в клетке появления тоже собрана в линию: ковёр под ней снимается, хотя сама она остаётся
+                ClearCarpet(_grid.WorldToGrid(tile.transform.localPosition));
             }
         }
 
